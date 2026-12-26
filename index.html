@@ -1,525 +1,312 @@
-
 <!DOCTYPE html>
+
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>As Aventuras de Gabriel 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>As Aventuras de Gabriel</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#82cfff;font-family:Arial;color:white}
+body{margin:0;overflow:hidden;background:#79c9ff;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}
 canvas{display:block}
-#hud{position:fixed;top:12px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
-.info{background:#102b48dd;padding:10px 15px;border-radius:15px;font-weight:bold}
-#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 15px}
-.group{display:flex;gap:9px}
-.ctrl{width:59px;height:59px;border-radius:50%;border:2px solid white;background:#102b48dd;color:white;font-size:25px;font-weight:bold;touch-action:none}
-#screen{position:fixed;inset:0;background:#071b36bb;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
-.panel{background:#12365a;padding:25px;border-radius:25px;border:2px solid #ffffff66;max-width:370px}
-h1{color:#ffdf50}
-button.start{background:#ffcf32;color:#17243b;border:0;border-radius:14px;padding:15px 25px;font-size:18px;font-weight:bold}
-#hint{position:fixed;bottom:88px;width:100%;text-align:center;font-size:12px;text-shadow:0 2px 4px black}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;color:white;font-weight:bold;text-shadow:2px 2px 4px #222;pointer-events:none;font-size:17px}
+.pill{background:#10264dcc;padding:9px 13px;border-radius:20px}
+#message{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06162b88;color:white;text-align:center}
+.panel{background:#10264eee;border:3px solid #fff;border-radius:24px;padding:25px;width:min(88%,360px);box-shadow:0 8px 30px #0008}
+h1{font-size:27px;margin:0 0 10px}
+button{border:0;border-radius:18px;padding:14px 23px;background:#ffca28;color:#18233c;font-size:18px;font-weight:bold;margin:7px}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+.control{pointer-events:auto;width:65px;height:65px;border-radius:50%;background:#10264dbb;color:white;border:2px solid white;font-size:26px}
+#jump{background:#e52632dd}
+#hint{font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
-
+<div id="game"></div>
 <div id="hud">
- <div class="info">🪙 <span id="coins">0</span></div>
- <div class="info">FASE <span id="level">1</span> - <span id="name">Bairro</span></div>
+ <div class="pill">⭐ <span id="score">0</span></div>
+ <div class="pill">🪙 <span id="coins">0</span></div>
+ <div class="pill">FASE <span id="phase">1</span></div>
 </div>
-
-<div id="hint">Use os botões para controlar Gabriel!</div>
-
-<div id="controls">
- <div class="group">
-  <button class="ctrl" id="left">◀</button>
-  <button class="ctrl" id="right">▶</button>
- </div>
- <div class="group">
-  <button class="ctrl" id="jump">⬆</button>
-  <button class="ctrl" id="slide">⬇</button>
- </div>
-</div>
-
-<div id="screen">
+<div id="message">
  <div class="panel">
-  <h1>🏃 AS AVENTURAS DE GABRIEL</h1>
-  <p>Ajude Gabriel a pegar moedas, desviar dos obstáculos e chegar à escola!</p>
-  <p>🏡 Bairro · 🌳 Parque · 🏙️ Cidade · 🏫 Escola</p>
-  <button class="start" id="start">COMEÇAR JOGO</button>
+  <h1>⚽ AS AVENTURAS DE GABRIEL</h1>
+  <p>Corra, desvie dos obstáculos e pegue as moedas!</p>
+  <p id="hint">Use as setas para mudar de pista e o botão amarelo para pular.</p>
+  <button id="start">JOGAR!</button>
  </div>
 </div>
+<div id="controls">
+ <div>
+  <button class="control" id="left">◀</button>
+  <button class="control" id="right">▶</button>
+ </div>
+ <button class="control" id="jump">⬆</button>
+</div>
 
-<script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const container=document.getElementById('game');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x83d4ff);
-scene.fog=new THREE.Fog(0x83d4ff,35,110);
-
-const camera=new THREE.PerspectiveCamera(
-65,innerWidth/innerHeight,0.1,200
-);
-camera.position.set(0,5.2,10);
-camera.lookAt(0,1,-5);
-
+scene.background=new THREE.Color(0x79c9ff);
+scene.fog=new THREE.Fog(0x79c9ff,35,115);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
+camera.position.set(0,5.4,10.5);
+camera.lookAt(0,1,0);
 const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
+container.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x557044,2));
+scene.add(new THREE.HemisphereLight(0xffffff,0x617d55,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);
+sun.position.set(-8,15,8);
+sun.castShadow=true;
+scene.add(sun);
 
-const sunlight=new THREE.DirectionalLight(0xffffff,2);
-sunlight.position.set(-6,12,8);
-sunlight.castShadow=true;
-scene.add(sunlight);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const green=mat(0x55a84d),darkGreen=mat(0x24783d),road=mat(0x444c59);
+const white=mat(0xffffff),red=mat(0xe51d35),black=mat(0x20242b);
+const gold=mat(0xffc928, .35),skin=mat(0xf0bd91);
+const blue=mat(0x3d94db),brown=mat(0x81512e);
 
-function material(color){
- return new THREE.MeshStandardMaterial({color,roughness:.8});
+function box(w,h,d,material,x,y,z){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;
+}
+function sphere(r,material,x,y,z){
+ const o=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),material);
+ o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;
+}
+function cylinder(rt,rb,h,material,x,y,z){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,16),material);
+ o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;
 }
 
-const red=material(0xc90028);
-const skin=material(0xf2bd91);
-const hair=material(0x56321e);
-const black=material(0x171717);
-const yellow=material(0xffd326);
-const green=material(0x299348);
-const roadmat=material(0x343941);
-const gold=new THREE.MeshStandardMaterial({
- color:0xffd000,metalness:.65,roughness:.25
-});
-
-function cube(w,h,d,color,x,y,z,parent=scene){
- const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),
-  typeof color==='number'?material(color):color
- );
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- parent.add(mesh);
- return mesh;
+// Chão e pista
+box(200,.2,200,green,0,-.18,-65);
+box(9,.15,180,road,0,-.05,-65);
+for(let x of [-1.5,1.5]){
+ for(let z=5;z>-150;z-=9)box(.07,.02,3,white,x,.04,z);
 }
+for(let x of [-4.7,4.7])box(.3,.25,180,white,x,.05,-65);
 
-function sphere(r,color,x,y,z,parent=scene){
- const mesh=new THREE.Mesh(
-  new THREE.SphereGeometry(r,20,16),
-  typeof color==='number'?material(color):color
- );
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- parent.add(mesh);
- return mesh;
+// Céu e montanhas
+for(let i=0;i<12;i++){
+ const x=(i%6-3)*19;
+ const z=-45-Math.floor(i/6)*42;
+ const m=new THREE.Mesh(new THREE.ConeGeometry(13,20,5),mat(i%2?0x6b9e83:0x8cba9d));
+ m.position.set(x,9,z);scene.add(m);
 }
-
-// CHÃO E ESTRADA
-cube(100,.2,180,0x54a64c,0,-.2,-60);
-cube(9,.12,180,roadmat,0,-.08,-60);
-
-// Faixas da estrada
-for(let z=8;z>-170;z-=8){
- cube(.13,.025,3,0xffffff,-1.5,.01,z);
- cube(.13,.025,3,0xffffff,1.5,.01,z);
-}
-
-// GABRIEL 3D
-const gabriel=new THREE.Group();
-scene.add(gabriel);
-gabriel.position.set(0,0,4);
-
-// Corpo
-cube(.8,1,.42,red,0,1.35,0,gabriel);
-
-// Número 10
-const numberCanvas=document.createElement('canvas');
-numberCanvas.width=128;
-numberCanvas.height=128;
-const ctx=numberCanvas.getContext('2d');
-ctx.fillStyle='white';
-ctx.font='bold 65px Arial';
-ctx.textAlign='center';
-ctx.fillText('10',64,88);
-
-const numberTexture=new THREE.CanvasTexture(numberCanvas);
-const number=new THREE.Mesh(
- new THREE.PlaneGeometry(.45,.45),
- new THREE.MeshBasicMaterial({
-  map:numberTexture,transparent:true
- })
-);
-number.position.set(0,1.4,.22);
-gabriel.add(number);
-
-// Cabeça e cabelo
-sphere(.42,skin,0,2.15,0,gabriel);
-sphere(.43,hair,0,2.43,-.04,gabriel);
-cube(.65,.18,.48,hair,0,2.35,.03,gabriel);
-
-// Rosto
-sphere(.055,black,-.15,2.17,.38,gabriel);
-sphere(.055,black,.15,2.17,.38,gabriel);
-sphere(.045,0xffffff,-.15,2.19,.42,gabriel);
-sphere(.045,0xffffff,.15,2.19,.42,gabriel);
-
-// Shorts
-cube(.75,.35,.42,black,0,.68,0,gabriel);
-
-// Braços e pernas animados
-const arms=[];
-const legs=[];
-
-for(const side of [-1,1]){
- const arm=new THREE.Group();
- arm.position.set(side*.48,1.7,0);
- gabriel.add(arm);
- cube(.22,.68,.24,red,0,-.3,0,arm);
- sphere(.13,skin,0,-.67,0,arm);
- arms.push(arm);
-
- const leg=new THREE.Group();
- leg.position.set(side*.2,.57,0);
- gabriel.add(leg);
- cube(.23,.62,.25,skin,0,-.25,0,leg);
- cube(.35,.17,.48,yellow,0,-.58,.12,leg);
- legs.push(leg);
-}
-
-// CENÁRIOS
-const scenery=[];
-let currentPhase=0;
-
-function clearScenery(){
- scenery.forEach(o=>scene.remove(o));
- scenery.length=0;
-}
-
-function tree(x,z){
+const clouds=[];
+for(let i=0;i<9;i++){
  const g=new THREE.Group();
- g.position.set(x,0,z);
- scene.add(g);
- scenery.push(g);
-
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.14,.2,1.3,10),
-  material(0x80502c)
- );
- trunk.position.y=.65;
- g.add(trunk);
-
- sphere(.85,0x279447,0,1.65,0,g);
- sphere(.55,0x3eae51,-.35,1.95,.1,g);
+ for(let j=0;j<4;j++){
+  const c=sphere(1.1,white,j*.8,Math.sin(j)*.25,0);
+  c.position.x=j*.85;
+  g.add(c);
+ }
+ g.position.set((i%3-1)*15,12+Math.random()*5,-15-i*15);
+ scene.add(g);clouds.push(g);
 }
 
+// Árvores e casas
+const scenery=[];
+function tree(x,z,s=1){
+ const g=new THREE.Group();
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.28*s,1.7*s,8),brown);
+ trunk.position.y=.85*s;g.add(trunk);
+ const leaves=new THREE.Mesh(new THREE.ConeGeometry(1.15*s,2.8*s,9),darkGreen);
+ leaves.position.y=2.65*s;g.add(leaves);
+ g.position.set(x,0,z);scene.add(g);scenery.push(g);
+}
 function house(x,z,color){
  const g=new THREE.Group();
- g.position.set(x,0,z);
- scene.add(g);
- scenery.push(g);
-
- cube(2.8,2,2,color,0,1,0,g);
-
- const roof=new THREE.Mesh(
-  new THREE.ConeGeometry(2.1,1.25,4),
-  material(0x9b392c)
- );
- roof.position.y=2.55;
- roof.rotation.y=Math.PI/4;
- g.add(roof);
-
- cube(.6,1,.08,0x70472c,0,.5,1.04,g);
- cube(.6,.6,.08,0x83dfff,.8,1.25,1.04,g);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.5,2.8),mat(color));
+ base.position.y=1.25;g.add(base);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.5,4),red);
+ roof.rotation.y=Math.PI/4;roof.position.y=3.2;g.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.65,1.3,.08),brown);
+ door.position.set(0,.65,1.44);g.add(door);
+ g.position.set(x,0,z);scene.add(g);scenery.push(g);
+}
+for(let z=-8;z>-150;z-=13){
+ tree(-7,z,1+Math.random()*.4);
+ tree(7,z-5,1+Math.random()*.4);
+ if(Math.random()>.45)house(-10,z-5,0xffd27c);
+ if(Math.random()>.55)house(10,z-8,0xf3eee1);
 }
 
-function building(x,z){
- const g=new THREE.Group();
- g.position.set(x,0,z);
- scene.add(g);
- scenery.push(g);
-
- const height=5+Math.random()*5;
- cube(2.8,height,2.8,
-  [0x7899bb,0x8a849e,0xb0a5a0][Math.floor(Math.random()*3)],
-  0,height/2,0,g);
-
- for(let y=1;y<height;y+=1.5){
-  cube(.4,.55,.05,0xffe8a1,-.7,y,1.43,g);
-  cube(.4,.55,.05,0xffe8a1,.7,y,1.43,g);
- }
+// Gabriel
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.75,5,12),red);
+body.position.y=1.28;body.castShadow=true;player.add(body);
+const head=sphere(.39,skin,0,2.05,0);player.add(head);
+const hair=sphere(.4,mat(0x50301f),0,2.29,-.04);
+hair.scale.set(1,.55,1);player.add(hair);
+const eyeMat=mat(0x211b19);
+for(let x of [-.14,.14]){
+ const e=sphere(.035,eyeMat,x,2.08,.34);player.add(e);
 }
-
-function school(x,z){
- const g=new THREE.Group();
- g.position.set(x,0,z);
- scene.add(g);
- scenery.push(g);
-
- cube(4,2.8,2.6,0xffe4a0,0,1.4,0,g);
- cube(1,1.7,.1,0x8b4c27,0,.85,1.35,g);
-
- const roof=new THREE.Mesh(
-  new THREE.ConeGeometry(3.2,1.5,4),
-  material(0xc53d2f)
- );
- roof.position.y=3.5;
- roof.rotation.y=Math.PI/4;
- g.add(roof);
-
- cube(2,.35,.12,0x2462a2,0,2.3,1.38,g);
+const number=new THREE.Mesh(new THREE.PlaneGeometry(.35,.35),
+ new THREE.MeshBasicMaterial({color:0xffffff}));
+number.position.set(0,1.38,.435);player.add(number);
+const legs=[];
+for(let x of [-.22,.22]){
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,4,8),black);
+ leg.position.set(x,.52,0);player.add(leg);legs.push(leg);
+ const shoe=box(.23,.13,.38,gold,x,.17,.12);player.add(shoe);
 }
-
-function makeScene(phase){
- clearScenery();
-
- for(let z=5;z>-125;z-=13){
-  for(const side of [-1,1]){
-   const x=side*(7+Math.random()*3);
-
-   if(phase===0){
-    house(x,z,[0xf2c46b,0xe9a0a0,0x91c6e8][
-     Math.floor(Math.random()*3)
-    ]);
-   }
-
-   if(phase===1){
-    tree(x,z);
-   }
-
-   if(phase===2){
-    building(x,z);
-   }
-
-   if(phase===3){
-    tree(x,z);
-    if(z<-55)school(x,z);
-   }
-  }
- }
+const arms=[];
+for(let x of [-.52,.52]){
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.48,4,8),skin);
+ arm.position.set(x,1.35,0);player.add(arm);arms.push(arm);
 }
+player.position.set(0,0,3);
 
-const phaseNames=['Bairro','Parque','Cidade','Escola'];
-function updatePhase(){
- document.getElementById('level').textContent=currentPhase+1;
- document.getElementById('name').textContent=phaseNames[currentPhase];
-
- const colors=[0x83d4ff,0x78d6ff,0x8bafd1,0x83d4ff];
- scene.background.setHex(colors[currentPhase]);
- scene.fog.color.copy(scene.background);
-}
-
-// MOEDAS E OBSTÁCULOS
+// Objetos do jogo
 const objects=[];
-let coins=0;
-let distance=0;
-let lane=0;
-let jump=0;
-let jumpSpeed=0;
-let slide=0;
-let playing=false;
-let gameOver=false;
-
-function spawn(){
- const laneNumber=Math.floor(Math.random()*3)-1;
- const isCoin=Math.random()<.65;
-
- const group=new THREE.Group();
- group.position.set(laneNumber*3,0,-90);
- scene.add(group);
-
- if(isCoin){
-  const coin=new THREE.Mesh(
-   new THREE.TorusGeometry(.36,.12,12,24),
-   gold
-  );
-  coin.position.y=1.35;
-  coin.rotation.y=Math.PI/2;
-  group.add(coin);
+function makeObstacle(lane,z,type){
+ const g=new THREE.Group();
+ if(type===0){
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,.9),red);
+  base.position.y=.55;g.add(base);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.12,.15,.94),white);
+  stripe.position.y=.7;g.add(stripe);
+ }else if(type===1){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,1.4,10),brown);
+  trunk.position.y=.7;g.add(trunk);
+  const leaves=new THREE.Mesh(new THREE.ConeGeometry(.9,1.5,8),darkGreen);
+  leaves.position.y=1.9;g.add(leaves);
  }else{
-  cube(.9,.9,.9,0xff7628,0,.45,0,group);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.5,.9),blue);
+  b.position.y=.75;g.add(b);
  }
-
- objects.push({group,isCoin,hit:false});
+ g.position.set((lane-1)*3,0,z);scene.add(g);
+ objects.push({mesh:g,type,lane,z,coin:false});
 }
-
-function finish(win){
- playing=false;
- gameOver=true;
-
- document.querySelector('#screen h1').textContent=
-  win?'PARABÉNS, GABRIEL!':'TENTE NOVAMENTE!';
-
- document.querySelector('#screen p').innerHTML=
-  (win?'Você chegou à escola!':'Gabriel encontrou um obstáculo!')+
-  '<br>Moedas: '+coins;
-
- document.getElementById('start').textContent='JOGAR NOVAMENTE';
- document.getElementById('screen').style.display='flex';
+function makeCoin(lane,z){
+ const m=new THREE.Mesh(new THREE.TorusGeometry(.34,.11,10,22),gold);
+ m.position.set((lane-1)*3,1.3,z);
+ m.rotation.y=Math.PI/2;
+ scene.add(m);objects.push({mesh:m,type:3,lane,z,coin:true});
 }
-
-// CONTROLES
-function action(type){
- if(!playing)return;
-
- if(type==='left')lane=Math.max(-1,lane-1);
- if(type==='right')lane=Math.min(1,lane+1);
-
- if(type==='jump'&&jump===0){
-  jumpSpeed=.25;
- }
-
- if(type==='slide'){
-  slide=.8;
- }
-}
-
-['left','right','jump','slide'].forEach(id=>{
- document.getElementById(id).addEventListener(
-  'pointerdown',e=>{
-   e.preventDefault();
-   action(id);
-  }
- );
-});
-
-addEventListener('keydown',e=>{
- if(e.key==='ArrowLeft')action('left');
- if(e.key==='ArrowRight')action('right');
- if(e.key==='ArrowUp'||e.key===' ')action('jump');
- if(e.key==='ArrowDown')action('slide');
-});
-
-// INICIAR
-function reset(){
- objects.forEach(o=>scene.remove(o.group));
+function clearObjects(){
+ objects.forEach(o=>scene.remove(o.mesh));
  objects.length=0;
-
- coins=0;
- distance=0;
- lane=0;
- jump=0;
- jumpSpeed=0;
- slide=0;
- currentPhase=0;
- gameOver=false;
-
- gabriel.position.set(0,0,4);
- document.getElementById('coins').textContent='0';
-
- makeScene(0);
- updatePhase();
 }
+let running=false,score=0,coins=0,lane=1,jumpY=0,jumpV=0;
+let speed=.27,spawn=0,phase=1,elapsed=0;
+const scoreEl=document.getElementById('score');
+const coinsEl=document.getElementById('coins');
+const phaseEl=document.getElementById('phase');
+const message=document.getElementById('message');
+const startBtn=document.getElementById('start');
 
-document.getElementById('start').onclick=()=>{
- reset();
- document.getElementById('screen').style.display='none';
- playing=true;
+function updateHUD(){
+ scoreEl.textContent=score;
+ coinsEl.textContent=coins;
+ phaseEl.textContent=phase;
+}
+function start(){
+ clearObjects();
+ score=0;coins=0;lane=1;jumpY=0;jumpV=0;
+ speed=.27;spawn=0;phase=1;elapsed=0;
+ player.position.set(0,0,3);
+ updateHUD();running=true;message.style.display='none';
+}
+function endGame(){
+ running=false;message.style.display='flex';
+ message.querySelector('h1').textContent='FIM DE JOGO!';
+ message.querySelector('p').textContent='Você fez '+score+' pontos e pegou '+coins+' moedas!';
+ startBtn.textContent='JOGAR NOVAMENTE';
+}
+function move(dir){if(running)lane=Math.max(0,Math.min(2,lane+dir))}
+function jump(){if(running&&jumpY===0)jumpV=.24}
+document.getElementById('left').onclick=()=>move(-1);
+document.getElementById('right').onclick=()=>move(1);
+document.getElementById('jump').onclick=jump;
+startBtn.onclick=()=>{
+ message.querySelector('h1').textContent='⚽ AS AVENTURAS DE GABRIEL';
+ message.querySelector('p').textContent='Corra, desvie dos obstáculos e pegue as moedas!';
+ start();
 };
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft'||e.key==='a')move(-1);
+ if(e.key==='ArrowRight'||e.key==='d')move(1);
+ if(e.key==='ArrowUp'||e.key===' ')jump();
+});
+let touchX=0;
+renderer.domElement.addEventListener('touchstart',e=>{
+ touchX=e.touches[0].clientX;
+},{passive:true});
+renderer.domElement.addEventListener('touchend',e=>{
+ const dx=e.changedTouches[0].clientX-touchX;
+ if(Math.abs(dx)>35)move(dx>0?1:-1);
+},{passive:true});
 
-// ANIMAÇÃO
+// Loop principal
 const clock=new THREE.Clock();
-let spawnTimer=0;
-
 function animate(){
  requestAnimationFrame(animate);
-
- const dt=Math.min(clock.getDelta(),.04);
-
- if(playing){
-  distance+=dt;
-  spawnTimer+=dt;
-
-  // Corrida do Gabriel
-  gabriel.position.x+=(lane*3-gabriel.position.x)*dt*10;
-
-  if(jumpSpeed!==0||jump>0){
-   jump+=jumpSpeed;
-   jumpSpeed-=.012;
-
-   if(jump<0){
-    jump=0;
-    jumpSpeed=0;
-   }
+ const dt=Math.min(clock.getDelta(),.05);
+ const t=clock.elapsedTime;
+ clouds.forEach((c,i)=>{c.position.x+=dt*.35;if(c.position.x>27)c.position.x=-27});
+ if(running){
+  elapsed+=dt;
+  score+=Math.floor(dt*10);
+  speed=Math.min(.62,.27+elapsed*.003);
+  phase=Math.min(4,1+Math.floor(elapsed/25));
+  updateHUD();
+  player.position.x+=( (lane-1)*3-player.position.x)*Math.min(1,dt*10);
+  if(jumpV!==0||jumpY>0){
+   jumpY+=jumpV;jumpV-=.014;
+   if(jumpY<=0){jumpY=0;jumpV=0}
   }
-
-  gabriel.position.y=jump;
-
-  if(slide>0)slide-=dt;
-
-  arms.forEach((a,i)=>{
-   a.rotation.x=Math.sin(distance*13+i*Math.PI)*.7;
-  });
-
-  legs.forEach((l,i)=>{
-   l.rotation.x=Math.sin(distance*13+i*Math.PI)*.8;
-  });
-
-  camera.position.x+=(gabriel.position.x*.22-camera.position.x)*dt*2;
-  camera.lookAt(gabriel.position.x*.15,1.2,-5);
-
-  if(spawnTimer>1.05){
-   spawn();
-   spawnTimer=0;
+  player.position.y=jumpY;
+  legs[0].rotation.x=Math.sin(t*12)*.65;
+  legs[1].rotation.x=-Math.sin(t*12)*.65;
+  arms[0].rotation.x=-Math.sin(t*12)*.45;
+  arms[1].rotation.x=Math.sin(t*12)*.45;
+  player.rotation.z=(player.position.x-(lane-1)*3)*-.05;
+  spawn-=dt;
+  if(spawn<=0){
+   const l=Math.floor(Math.random()*3);
+   makeObstacle(l,-100,Math.floor(Math.random()*3));
+   if(Math.random()>.25)makeCoin(Math.floor(Math.random()*3),-107);
+   spawn=Math.max(.65,1.25-elapsed*.004);
   }
-
   for(let i=objects.length-1;i>=0;i--){
    const o=objects[i];
-   o.group.position.z+=dt*19;
-
-   if(o.isCoin)o.group.rotation.y+=dt*3;
-
-   if(!o.hit&&o.group.position.z>2.8&&
-      o.group.position.z<4.7&&
-      Math.abs(o.group.position.x-gabriel.position.x)<1.1){
-
-    o.hit=true;
-
-    if(o.isCoin){
-     coins++;
-     document.getElementById('coins').textContent=coins;
-     scene.remove(o.group);
-     objects.splice(i,1);
-     continue;
-    }else if(jump<.65&&slide<=0){
-     finish(false);
+   o.mesh.position.z+=speed*60*dt;
+   if(o.coin)o.mesh.rotation.z+=dt*3;
+   if(o.mesh.position.z>2.3&&o.mesh.position.z<4.1){
+    if(Math.abs(player.position.x-(o.lane-1)*3)<1.15){
+     if(o.coin){
+      coins++;score+=20;scene.remove(o.mesh);objects.splice(i,1);updateHUD();continue;
+     }else if(jumpY<.9){
+      endGame();break;
+     }
     }
    }
-
-   if(o.group.position.z>8){
-    scene.remove(o.group);
-    objects.splice(i,1);
+   if(o.mesh.position.z>12){
+    scene.remove(o.mesh);objects.splice(i,1);
    }
   }
-
-  // Troca automática de fase
-  const newPhase=Math.min(3,Math.floor(distance/20));
-
-  if(newPhase!==currentPhase){
-   currentPhase=newPhase;
-   makeScene(currentPhase);
-   updatePhase();
-  }
-
-  if(distance>=80){
-   finish(true);
-  }
  }
-
  renderer.render(scene,camera);
 }
-
-makeScene(0);
-updatePhase();
 animate();
-
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+})();
 </script>
 </body>
 </html>
