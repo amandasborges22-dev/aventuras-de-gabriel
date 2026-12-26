@@ -1,11 +1,525 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#173b75"><title>As Aventuras de Gabriel</title>
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>As Aventuras de Gabriel 3D</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102b58;font-family:system-ui,Arial;color:#fff}body{display:flex;justify-content:center}.app{position:relative;width:min(100vw,560px);height:100dvh;overflow:hidden;background:#8edbff}canvas{width:100%;height:100%;display:block}.hud{position:absolute;z-index:2;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}.logo{font-size:21px;font-weight:1000;line-height:1.02;text-shadow:0 3px #16356b}.stats{display:flex;gap:6px}.pill{background:#10234eeb;border:2px solid #ffdf55;border-radius:20px;padding:6px 10px;font-weight:900;color:#ffe76a}.phase{position:absolute;z-index:2;top:72px;left:50%;transform:translateX(-50%);background:white;color:#16366c;border:2px solid #ffdb48;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:1000;white-space:nowrap}.progress{position:absolute;z-index:2;top:110px;left:15px;right:15px;height:8px;border-radius:20px;background:#10234e88;overflow:hidden}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#42e8ff,#ffe34f)}.controls{position:absolute;z-index:3;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}.group{display:flex;gap:8px}.ctrl{width:55px;height:57px;border:3px solid white;border-radius:17px;background:#173d83;color:white;font-size:24px;font-weight:1000;box-shadow:0 5px #071638;touch-action:none}.jump{background:#ff8c2b}.slide{background:#773ed0}.power{max-width:125px;text-align:center;background:#10234eeb;border:2px solid #91f4ff;border-radius:13px;padding:7px;font-size:11px;font-weight:900}.overlay{position:absolute;z-index:5;inset:0;background:#071638d9;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}.panel{width:min(100%,365px);padding:24px 20px;border:3px solid #ffe05a;border-radius:27px;background:linear-gradient(155deg,#347ac6,#172b67);box-shadow:0 10px #071638}.panel h1{margin:0 0 10px;color:#ffe65b;font-size:29px;line-height:1.02;text-shadow:0 3px #9a4c0b}.panel p{line-height:1.45}.btn{border:0;border-radius:16px;padding:13px 18px;background:linear-gradient(#fff078,#ffb91f);color:#512900;font-size:16px;font-weight:1000;box-shadow:0 5px #a65c08}.note{font-size:12px;color:#d9edff;margin-top:12px}
-</style></head><body><main class="app"><canvas id="game" width="560" height="900"></canvas><div class="hud"><div class="logo">⭐ AS AVENTURAS<br>DE GABRIEL</div><div class="stats"><div class="pill">🪙 <span id="coins">0</span></div><div class="pill">🏆 <span id="score">0</span></div></div></div><div class="phase" id="phase">FASE 1 · BAIRRO DE CASA 🏡</div><div class="progress"><span id="bar"></span></div><div class="controls"><div class="group"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="power" id="power">✨ 10 moedas<br>liberam um poder</div><div class="group"><button class="ctrl slide" id="slide">⬇</button><button class="ctrl jump" id="jump">⬆</button></div></div><div class="overlay" id="overlay"><div class="panel"><h1>AS AVENTURAS<br>DE GABRIEL</h1><p>🎒 Corra até a escola! Pegue moedas, pule obstáculos e descubra novas paisagens.</p><button class="btn" id="start">COMEÇAR A AVENTURA ▶</button><div class="note">Use os botões ou deslize o dedo na tela.</div></div></div></main>
-<script>
-(()=>{const c=document.getElementById('game'),g=c.getContext('2d'),$=id=>document.getElementById(id),W=560,H=900;const phases=[['FASE 1 · BAIRRO DE CASA 🏡','#63cfff','#e6fbff','#8bd66a','home'],['FASE 2 · PARQUE ENCANTADO 🌳','#5ac9ff','#e8fff4','#54c66a','park'],['FASE 3 · CIDADE 🌇','#ffb66c','#ffe9c6','#74bd66','city'],['FASE 4 · ESCOLA 🏫','#67cfff','#fff5d6','#67c75a','school']];let running=false,coins=0,score=0,lane=1,target=1,items=[],speed=6,spawn=0,jumpY=0,jumpV=0,slideT=0,powerT=0,frame=0,phase=0,phaseDistance=0;const rand=(a,b)=>a+Math.random()*(b-a),py=z=>245+z/H*655,rw=z=>85+z/H*395,lx=(l,z)=>280+(l-1)*rw(z);function rect(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}function tree(x,y,s){g.fillStyle='#80502b';g.fillRect(x-5*s,y-48*s,10*s,52*s);g.fillStyle='#209b55';g.beginPath();g.arc(x,y-59*s,29*s,0,7);g.arc(x-18*s,y-46*s,21*s,0,7);g.arc(x+19*s,y-45*s,21*s,0,7);g.fill()}function house(x,y,s,col){g.save();g.translate(x,y);g.scale(s,s);rect(-37,-80,74,80,4,col);g.fillStyle='#b83e3e';g.beginPath();g.moveTo(-47,-78);g.lineTo(0,-122);g.lineTo(47,-78);g.fill();rect(-10,-45,20,45,3,'#75462e');rect(-29,-65,16,18,2,'#bdeaff');rect(13,-65,16,18,2,'#bdeaff');g.restore()}function cloud(x,y){g.fillStyle='#ffffffdf';g.beginPath();g.arc(x,y,23,0,7);g.arc(x+26,y-13,29,0,7);g.arc(x+56,y,22,0,7);g.fill()}
-function background(){let p=phases[phase],sky=g.createLinearGradient(0,0,0,900);sky.addColorStop(0,p[1]);sky.addColorStop(.65,p[2]);sky.addColorStop(1,p[3]);g.fillStyle=sky;g.fillRect(0,0,W,H);g.fillStyle='#fff1a2';g.beginPath();g.arc(460,150,42,0,7);g.fill();for(let i=0;i<4;i++)cloud((i*185-frame*.24+760)%760-90,135+(i%2)*35);g.fillStyle=p[3];g.beginPath();g.moveTo(0,300);for(let x=0;x<=560;x+=40)g.lineTo(x,265+Math.sin(x*.018+frame*.003)*22);g.lineTo(560,480);g.lineTo(0,480);g.fill();if(p[4]==='home'){for(let i=0;i<7;i++)house(i*94-20,365+(i%2)*10,.68,['#ffbd72','#f28f9b','#a6cfff','#f6d56e'][i%4])}if(p[4]==='park'){for(let i=0;i<9;i++)tree(i*82-10,375+(i%2)*20,.9);g.fillStyle='#f4d6a1';g.fillRect(0,390,560,18)}if(p[4]==='city'){for(let i=0;i<7;i++){let x=i*88-8,h=105+(i%3)*45;rect(x,355-h,65,h,4,['#8297b9','#f2a36f','#b58dc7'][i%3]);for(let yy=370-h;yy<345;yy+=25)for(let xx=x+12;xx<x+58;xx+=23){g.fillStyle='#d7f3ff';g.fillRect(xx,yy,10,13)}}}if(p[4]==='school'){rect(140,255,280,145,8,'#ffcf55');g.fillStyle='#d94a4a';g.beginPath();g.moveTo(120,260);g.lineTo(280,175);g.lineTo(440,260);g.fill();rect(245,315,70,85,5,'#3973b8');rect(165,285,48,40,4,'#b9edff');rect(347,285,48,40,4,'#b9edff');g.fillStyle='#fff';g.font='bold 22px system-ui';g.textAlign='center';g.fillText('ESCOLA',280,290);tree(95,405,1.1);tree(465,405,1.1)}g.fillStyle=p[3];g.fillRect(0,400,560,500);g.beginPath();g.moveTo(235,245);g.lineTo(325,245);g.lineTo(560,900);g.lineTo(0,900);g.closePath();let road=g.createLinearGradient(0,245,0,900);road.addColorStop(0,'#626d80');road.addColorStop(1,'#30394b');g.fillStyle=road;g.fill();g.strokeStyle='#fff5d8';g.lineWidth=8;g.beginPath();g.moveTo(235,245);g.lineTo(0,900);g.moveTo(325,245);g.lineTo(560,900);g.stroke();for(let l=0;l<2;l++)for(let i=0;i<10;i++){let z=(i*115+frame*speed*1.2)%900,y=py(z),x=280+(l-.5)*rw(z);g.fillStyle='#fff1c6';g.fillRect(x-2-z/200,y,4+z/95,Math.max(5,z/27))}for(let s of [-1,1])for(let i=0;i<5;i++){let z=(i*190+frame*speed*.75)%850,y=py(z),x=280+s*(rw(z)/2+32+z*.1);tree(x,y,.18+z/370)}}
-function gabriel(){let x=lx(lane,830),base=770-jumpY;g.save();g.translate(x,base+Math.sin(frame*.55)*4);if(powerT){g.shadowColor='#ffe34f';g.shadowBlur=35;g.strokeStyle='#ffe34f';g.lineWidth=6;g.beginPath();g.ellipse(0,-55,48,78,0,0,7);g.stroke();g.shadowBlur=0}if(slideT){g.rotate(-.4);rect(-32,-45,64,48,18,'#df273c');g.fillStyle='#f0bf99';g.beginPath();g.arc(28,-43,23,0,7);g.fill()}else{let b=Math.sin(frame*.55)*11;g.strokeStyle='#173c82';g.lineWidth=17;g.lineCap='round';g.beginPath();g.moveTo(-12,-22);g.lineTo(-19+b,-1);g.lineTo(-28+b,17);g.moveTo(12,-22);g.lineTo(18-b,-2);g.lineTo(29-b,17);g.stroke();rect(-42+b,10,30,13,7,'#ffdb36');rect(17-b,10,30,13,7,'#ffdb36');g.strokeStyle='#efbd96';g.lineWidth=12;g.beginPath();g.moveTo(-23,-91);g.lineTo(-39,-60+b*.5);g.moveTo(23,-91);g.lineTo(39,-60-b*.5);g.stroke();rect(-27,-105,54,70,14,'#df273c');g.fillStyle='white';g.font='bold 25px Arial';g.textAlign='center';g.fillText('10',0,-61);g.fillStyle='#f2c49e';g.beginPath();g.arc(0,-143,29,0,7);g.fill();g.fillStyle='#62391f';g.beginPath();g.arc(0,-153,29,Math.PI,7);g.lineTo(28,-141);g.quadraticCurveTo(0,-159,-27,-136);g.fill();g.fillStyle='#172554';g.beginPath();g.arc(-10,-142,3,0,7);g.arc(10,-142,3,0,7);g.fill();g.strokeStyle='#9a3412';g.lineWidth=2;g.beginPath();g.arc(0,-133,8,.15,Math.PI-.15);g.stroke()}g.restore()}
-function draw(){background();items.forEach(o=>{if(o.z>=900)return;let y=py(o.z),x=lx(o.lane,o.z),s=.16+o.z/280;g.save();g.translate(x,y);g.scale(s,s);if(o.type==='coin'){g.fillStyle='#ffb900';g.strokeStyle='#fff078';g.lineWidth=5;g.beginPath();g.ellipse(0,0,15,21,0,0,7);g.fill();g.stroke();g.fillStyle='#fff3a3';g.font='bold 18px Arial';g.textAlign='center';g.fillText('$',0,7)}else if(o.type==='cone'){g.fillStyle='#ff762e';g.beginPath();g.moveTo(0,-42);g.lineTo(25,15);g.lineTo(-25,15);g.fill();rect(-31,12,62,10,4,'white')}else rect(-27,-38,54,54,7,'#a75b2d');g.restore()});gabriel();if(powerT){g.fillStyle='white';g.font='bold 23px system-ui';g.textAlign='center';g.fillText('✨ PODER ATIVO!',280,155)}}function spawnItems(){let l=Math.floor(rand(0,3));if(Math.random()<.7){for(let i=0;i<5;i++)items.push({type:'coin',lane:l,z:70+i*75})}else items.push({type:Math.random()<.5?'cone':'box',lane:l,z:220})}function overlay(title,msg,btn){$('overlay').style.display='flex';$('overlay').querySelector('h1').innerHTML=title;$('overlay').querySelector('p').innerHTML=msg;$('start').textContent=btn}function gameOver(){running=false;overlay('OPS! TENTE DE NOVO','Gabriel conseguiu <b>'+coins+' moedas</b>! Vamos tentar novamente?','JOGAR NOVAMENTE ▶')}function tick(){if(!running)return;frame++;speed=Math.min(13,6+score/500);score++;phaseDistance++;$('score').textContent=score;lane+=(target-lane)*.23;if(jumpY>0||jumpV>0){jumpY+=jumpV;jumpV-=.72;if(jumpY<0){jumpY=0;jumpV=0}}if(slideT)slideT--;if(powerT)powerT--;if(++spawn>Math.max(24,55-score/100)){spawn=0;spawnItems()}if(phaseDistance>=650){if(phase<3){phase++;phaseDistance=0;items=[];$('phase').textContent=phases[phase][0]}else{running=false;overlay('VOCÊ CONSEGUIU! 🏆','Gabriel chegou à escola!<br>Você juntou <b>'+coins+' moedas</b>!','JOGAR NOVAMENTE ▶');return}}items.forEach(o=>{o.z+=speed*1.55;if(o.z>690&&!o.hit&&Math.abs(o.lane-Math.round(lane))<.48){if(o.type==='coin'){o.hit=true;coins++;$('coins').textContent=coins;if(coins%10===0){powerT=500;$('power').innerHTML='⚡ SUPER PODER!'}}else if(jumpY<42&&!slideT&&!powerT){o.hit=true;gameOver()}}});items=items.filter(o=>o.z<960&&!o.hit);$('bar').style.width=phaseDistance/650*100+'%';draw();if(running)requestAnimationFrame(tick)}function start(){running=true;coins=score=phase=phaseDistance=spawn=jumpY=jumpV=slideT=powerT=frame=0;lane=target=1;items=[];speed=6;$('coins').textContent='0';$('score').textContent='0';$('phase').textContent=phases[0][0];$('power').innerHTML='✨ 10 moedas<br>liberam um poder';$('bar').style.width='0';$('overlay').style.display='none';requestAnimationFrame(tick)}function change(n){target=Math.max(0,Math.min(2,target+n))}function jump(){if(running&&jumpY===0)jumpV=15}function slide(){if(running)slideT=38}$('start').onclick=start;$('left').onclick=()=>change(-1);$('right').onclick=()=>change(1);$('jump').onpointerdown=e=>{e.preventDefault();jump()};$('slide').onpointerdown=e=>{e.preventDefault();slide()};document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')change(-1);if(e.key==='ArrowRight')change(1);if(e.key==='ArrowUp'||e.key===' ')jump();if(e.key==='ArrowDown')slide()});let sx=0,sy=0;c.addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX;sy=e.changedTouches[0].clientY},{passive:true});c.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy))change(dx>0?1:-1);else if(Math.abs(dy)>25){if(dy<0)jump();else slide()}},{passive:true});draw()})();
-</script></body></html>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#82cfff;font-family:Arial;color:white}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.info{background:#102b48dd;padding:10px 15px;border-radius:15px;font-weight:bold}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 15px}
+.group{display:flex;gap:9px}
+.ctrl{width:59px;height:59px;border-radius:50%;border:2px solid white;background:#102b48dd;color:white;font-size:25px;font-weight:bold;touch-action:none}
+#screen{position:fixed;inset:0;background:#071b36bb;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.panel{background:#12365a;padding:25px;border-radius:25px;border:2px solid #ffffff66;max-width:370px}
+h1{color:#ffdf50}
+button.start{background:#ffcf32;color:#17243b;border:0;border-radius:14px;padding:15px 25px;font-size:18px;font-weight:bold}
+#hint{position:fixed;bottom:88px;width:100%;text-align:center;font-size:12px;text-shadow:0 2px 4px black}
+</style>
+</head>
+<body>
+
+<div id="hud">
+ <div class="info">🪙 <span id="coins">0</span></div>
+ <div class="info">FASE <span id="level">1</span> - <span id="name">Bairro</span></div>
+</div>
+
+<div id="hint">Use os botões para controlar Gabriel!</div>
+
+<div id="controls">
+ <div class="group">
+  <button class="ctrl" id="left">◀</button>
+  <button class="ctrl" id="right">▶</button>
+ </div>
+ <div class="group">
+  <button class="ctrl" id="jump">⬆</button>
+  <button class="ctrl" id="slide">⬇</button>
+ </div>
+</div>
+
+<div id="screen">
+ <div class="panel">
+  <h1>🏃 AS AVENTURAS DE GABRIEL</h1>
+  <p>Ajude Gabriel a pegar moedas, desviar dos obstáculos e chegar à escola!</p>
+  <p>🏡 Bairro · 🌳 Parque · 🏙️ Cidade · 🏫 Escola</p>
+  <button class="start" id="start">COMEÇAR JOGO</button>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x83d4ff);
+scene.fog=new THREE.Fog(0x83d4ff,35,110);
+
+const camera=new THREE.PerspectiveCamera(
+65,innerWidth/innerHeight,0.1,200
+);
+camera.position.set(0,5.2,10);
+camera.lookAt(0,1,-5);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x557044,2));
+
+const sunlight=new THREE.DirectionalLight(0xffffff,2);
+sunlight.position.set(-6,12,8);
+sunlight.castShadow=true;
+scene.add(sunlight);
+
+function material(color){
+ return new THREE.MeshStandardMaterial({color,roughness:.8});
+}
+
+const red=material(0xc90028);
+const skin=material(0xf2bd91);
+const hair=material(0x56321e);
+const black=material(0x171717);
+const yellow=material(0xffd326);
+const green=material(0x299348);
+const roadmat=material(0x343941);
+const gold=new THREE.MeshStandardMaterial({
+ color:0xffd000,metalness:.65,roughness:.25
+});
+
+function cube(w,h,d,color,x,y,z,parent=scene){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  typeof color==='number'?material(color):color
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+function sphere(r,color,x,y,z,parent=scene){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(r,20,16),
+  typeof color==='number'?material(color):color
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+// CHÃO E ESTRADA
+cube(100,.2,180,0x54a64c,0,-.2,-60);
+cube(9,.12,180,roadmat,0,-.08,-60);
+
+// Faixas da estrada
+for(let z=8;z>-170;z-=8){
+ cube(.13,.025,3,0xffffff,-1.5,.01,z);
+ cube(.13,.025,3,0xffffff,1.5,.01,z);
+}
+
+// GABRIEL 3D
+const gabriel=new THREE.Group();
+scene.add(gabriel);
+gabriel.position.set(0,0,4);
+
+// Corpo
+cube(.8,1,.42,red,0,1.35,0,gabriel);
+
+// Número 10
+const numberCanvas=document.createElement('canvas');
+numberCanvas.width=128;
+numberCanvas.height=128;
+const ctx=numberCanvas.getContext('2d');
+ctx.fillStyle='white';
+ctx.font='bold 65px Arial';
+ctx.textAlign='center';
+ctx.fillText('10',64,88);
+
+const numberTexture=new THREE.CanvasTexture(numberCanvas);
+const number=new THREE.Mesh(
+ new THREE.PlaneGeometry(.45,.45),
+ new THREE.MeshBasicMaterial({
+  map:numberTexture,transparent:true
+ })
+);
+number.position.set(0,1.4,.22);
+gabriel.add(number);
+
+// Cabeça e cabelo
+sphere(.42,skin,0,2.15,0,gabriel);
+sphere(.43,hair,0,2.43,-.04,gabriel);
+cube(.65,.18,.48,hair,0,2.35,.03,gabriel);
+
+// Rosto
+sphere(.055,black,-.15,2.17,.38,gabriel);
+sphere(.055,black,.15,2.17,.38,gabriel);
+sphere(.045,0xffffff,-.15,2.19,.42,gabriel);
+sphere(.045,0xffffff,.15,2.19,.42,gabriel);
+
+// Shorts
+cube(.75,.35,.42,black,0,.68,0,gabriel);
+
+// Braços e pernas animados
+const arms=[];
+const legs=[];
+
+for(const side of [-1,1]){
+ const arm=new THREE.Group();
+ arm.position.set(side*.48,1.7,0);
+ gabriel.add(arm);
+ cube(.22,.68,.24,red,0,-.3,0,arm);
+ sphere(.13,skin,0,-.67,0,arm);
+ arms.push(arm);
+
+ const leg=new THREE.Group();
+ leg.position.set(side*.2,.57,0);
+ gabriel.add(leg);
+ cube(.23,.62,.25,skin,0,-.25,0,leg);
+ cube(.35,.17,.48,yellow,0,-.58,.12,leg);
+ legs.push(leg);
+}
+
+// CENÁRIOS
+const scenery=[];
+let currentPhase=0;
+
+function clearScenery(){
+ scenery.forEach(o=>scene.remove(o));
+ scenery.length=0;
+}
+
+function tree(x,z){
+ const g=new THREE.Group();
+ g.position.set(x,0,z);
+ scene.add(g);
+ scenery.push(g);
+
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.14,.2,1.3,10),
+  material(0x80502c)
+ );
+ trunk.position.y=.65;
+ g.add(trunk);
+
+ sphere(.85,0x279447,0,1.65,0,g);
+ sphere(.55,0x3eae51,-.35,1.95,.1,g);
+}
+
+function house(x,z,color){
+ const g=new THREE.Group();
+ g.position.set(x,0,z);
+ scene.add(g);
+ scenery.push(g);
+
+ cube(2.8,2,2,color,0,1,0,g);
+
+ const roof=new THREE.Mesh(
+  new THREE.ConeGeometry(2.1,1.25,4),
+  material(0x9b392c)
+ );
+ roof.position.y=2.55;
+ roof.rotation.y=Math.PI/4;
+ g.add(roof);
+
+ cube(.6,1,.08,0x70472c,0,.5,1.04,g);
+ cube(.6,.6,.08,0x83dfff,.8,1.25,1.04,g);
+}
+
+function building(x,z){
+ const g=new THREE.Group();
+ g.position.set(x,0,z);
+ scene.add(g);
+ scenery.push(g);
+
+ const height=5+Math.random()*5;
+ cube(2.8,height,2.8,
+  [0x7899bb,0x8a849e,0xb0a5a0][Math.floor(Math.random()*3)],
+  0,height/2,0,g);
+
+ for(let y=1;y<height;y+=1.5){
+  cube(.4,.55,.05,0xffe8a1,-.7,y,1.43,g);
+  cube(.4,.55,.05,0xffe8a1,.7,y,1.43,g);
+ }
+}
+
+function school(x,z){
+ const g=new THREE.Group();
+ g.position.set(x,0,z);
+ scene.add(g);
+ scenery.push(g);
+
+ cube(4,2.8,2.6,0xffe4a0,0,1.4,0,g);
+ cube(1,1.7,.1,0x8b4c27,0,.85,1.35,g);
+
+ const roof=new THREE.Mesh(
+  new THREE.ConeGeometry(3.2,1.5,4),
+  material(0xc53d2f)
+ );
+ roof.position.y=3.5;
+ roof.rotation.y=Math.PI/4;
+ g.add(roof);
+
+ cube(2,.35,.12,0x2462a2,0,2.3,1.38,g);
+}
+
+function makeScene(phase){
+ clearScenery();
+
+ for(let z=5;z>-125;z-=13){
+  for(const side of [-1,1]){
+   const x=side*(7+Math.random()*3);
+
+   if(phase===0){
+    house(x,z,[0xf2c46b,0xe9a0a0,0x91c6e8][
+     Math.floor(Math.random()*3)
+    ]);
+   }
+
+   if(phase===1){
+    tree(x,z);
+   }
+
+   if(phase===2){
+    building(x,z);
+   }
+
+   if(phase===3){
+    tree(x,z);
+    if(z<-55)school(x,z);
+   }
+  }
+ }
+}
+
+const phaseNames=['Bairro','Parque','Cidade','Escola'];
+function updatePhase(){
+ document.getElementById('level').textContent=currentPhase+1;
+ document.getElementById('name').textContent=phaseNames[currentPhase];
+
+ const colors=[0x83d4ff,0x78d6ff,0x8bafd1,0x83d4ff];
+ scene.background.setHex(colors[currentPhase]);
+ scene.fog.color.copy(scene.background);
+}
+
+// MOEDAS E OBSTÁCULOS
+const objects=[];
+let coins=0;
+let distance=0;
+let lane=0;
+let jump=0;
+let jumpSpeed=0;
+let slide=0;
+let playing=false;
+let gameOver=false;
+
+function spawn(){
+ const laneNumber=Math.floor(Math.random()*3)-1;
+ const isCoin=Math.random()<.65;
+
+ const group=new THREE.Group();
+ group.position.set(laneNumber*3,0,-90);
+ scene.add(group);
+
+ if(isCoin){
+  const coin=new THREE.Mesh(
+   new THREE.TorusGeometry(.36,.12,12,24),
+   gold
+  );
+  coin.position.y=1.35;
+  coin.rotation.y=Math.PI/2;
+  group.add(coin);
+ }else{
+  cube(.9,.9,.9,0xff7628,0,.45,0,group);
+ }
+
+ objects.push({group,isCoin,hit:false});
+}
+
+function finish(win){
+ playing=false;
+ gameOver=true;
+
+ document.querySelector('#screen h1').textContent=
+  win?'PARABÉNS, GABRIEL!':'TENTE NOVAMENTE!';
+
+ document.querySelector('#screen p').innerHTML=
+  (win?'Você chegou à escola!':'Gabriel encontrou um obstáculo!')+
+  '<br>Moedas: '+coins;
+
+ document.getElementById('start').textContent='JOGAR NOVAMENTE';
+ document.getElementById('screen').style.display='flex';
+}
+
+// CONTROLES
+function action(type){
+ if(!playing)return;
+
+ if(type==='left')lane=Math.max(-1,lane-1);
+ if(type==='right')lane=Math.min(1,lane+1);
+
+ if(type==='jump'&&jump===0){
+  jumpSpeed=.25;
+ }
+
+ if(type==='slide'){
+  slide=.8;
+ }
+}
+
+['left','right','jump','slide'].forEach(id=>{
+ document.getElementById(id).addEventListener(
+  'pointerdown',e=>{
+   e.preventDefault();
+   action(id);
+  }
+ );
+});
+
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft')action('left');
+ if(e.key==='ArrowRight')action('right');
+ if(e.key==='ArrowUp'||e.key===' ')action('jump');
+ if(e.key==='ArrowDown')action('slide');
+});
+
+// INICIAR
+function reset(){
+ objects.forEach(o=>scene.remove(o.group));
+ objects.length=0;
+
+ coins=0;
+ distance=0;
+ lane=0;
+ jump=0;
+ jumpSpeed=0;
+ slide=0;
+ currentPhase=0;
+ gameOver=false;
+
+ gabriel.position.set(0,0,4);
+ document.getElementById('coins').textContent='0';
+
+ makeScene(0);
+ updatePhase();
+}
+
+document.getElementById('start').onclick=()=>{
+ reset();
+ document.getElementById('screen').style.display='none';
+ playing=true;
+};
+
+// ANIMAÇÃO
+const clock=new THREE.Clock();
+let spawnTimer=0;
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),.04);
+
+ if(playing){
+  distance+=dt;
+  spawnTimer+=dt;
+
+  // Corrida do Gabriel
+  gabriel.position.x+=(lane*3-gabriel.position.x)*dt*10;
+
+  if(jumpSpeed!==0||jump>0){
+   jump+=jumpSpeed;
+   jumpSpeed-=.012;
+
+   if(jump<0){
+    jump=0;
+    jumpSpeed=0;
+   }
+  }
+
+  gabriel.position.y=jump;
+
+  if(slide>0)slide-=dt;
+
+  arms.forEach((a,i)=>{
+   a.rotation.x=Math.sin(distance*13+i*Math.PI)*.7;
+  });
+
+  legs.forEach((l,i)=>{
+   l.rotation.x=Math.sin(distance*13+i*Math.PI)*.8;
+  });
+
+  camera.position.x+=(gabriel.position.x*.22-camera.position.x)*dt*2;
+  camera.lookAt(gabriel.position.x*.15,1.2,-5);
+
+  if(spawnTimer>1.05){
+   spawn();
+   spawnTimer=0;
+  }
+
+  for(let i=objects.length-1;i>=0;i--){
+   const o=objects[i];
+   o.group.position.z+=dt*19;
+
+   if(o.isCoin)o.group.rotation.y+=dt*3;
+
+   if(!o.hit&&o.group.position.z>2.8&&
+      o.group.position.z<4.7&&
+      Math.abs(o.group.position.x-gabriel.position.x)<1.1){
+
+    o.hit=true;
+
+    if(o.isCoin){
+     coins++;
+     document.getElementById('coins').textContent=coins;
+     scene.remove(o.group);
+     objects.splice(i,1);
+     continue;
+    }else if(jump<.65&&slide<=0){
+     finish(false);
+    }
+   }
+
+   if(o.group.position.z>8){
+    scene.remove(o.group);
+    objects.splice(i,1);
+   }
+  }
+
+  // Troca automática de fase
+  const newPhase=Math.min(3,Math.floor(distance/20));
+
+  if(newPhase!==currentPhase){
+   currentPhase=newPhase;
+   makeScene(currentPhase);
+   updatePhase();
+  }
+
+  if(distance>=80){
+   finish(true);
+  }
+ }
+
+ renderer.render(scene,camera);
+}
+
+makeScene(0);
+updatePhase();
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
