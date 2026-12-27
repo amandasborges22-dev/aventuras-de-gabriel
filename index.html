@@ -3,13 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Gabriel Run - Jogo Completo</title>
+<title>Gabriel Run - PRO</title>
 <style>
   *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071238;font-family:'Arial Rounded MT Bold',Arial,sans-serif;touch-action:none}
   canvas{display:block;position:fixed;inset:0;z-index:0}
 
-  /* TELA DE CARREGAMENTO */
   #loading{
     position:fixed;inset:0;z-index:60;
     background:radial-gradient(circle at 80% 15%,#1e429f 0%,#091845 55%,#050d2a 100%);
@@ -18,7 +17,7 @@
     transition:opacity .5s ease;
   }
   #loading::before{
-    content:'';position:absolute;inset:0;pointer-events:none;opacity:.85;
+    content:'';position:absolute;inset:0;pointer-events:none;opacity:.9;
     background-image:
       radial-gradient(2px 2px at 14% 16%,#fff,transparent),
       radial-gradient(2px 2px at 30% 9%,#bae6fd,transparent),
@@ -32,7 +31,7 @@
     box-shadow:-18px 10px 0 0 #fef08a;filter:drop-shadow(0 0 18px #fef08a99);pointer-events:none;
   }
   .neon-grid-bg{
-    position:absolute;bottom:0;left:-25%;right:-25%;height:42%;pointer-events:none;opacity:.8;
+    position:absolute;bottom:0;left:-25%;right:-25%;height:42%;pointer-events:none;opacity:.85;
     background:
       linear-gradient(90deg,rgba(0,229,255,.55) 2px,transparent 2px) 0 0/56px 56px,
       linear-gradient(rgba(255,46,209,.65) 2px,transparent 2px) 0 0/56px 56px;
@@ -72,7 +71,6 @@
   #startBtn{display:none}
   .ver{position:relative;z-index:2;font-size:13px;font-weight:bold;color:#cbd5e1}
 
-  /* HUD */
   #hud{
     position:fixed;z-index:10;top:12px;left:12px;right:12px;
     display:flex;justify-content:space-between;align-items:center;gap:8px;
@@ -80,18 +78,17 @@
     text-shadow:0 2px 5px #050d2a;
   }
   .panel{
-    background:rgba(15,23,68,.78);padding:8px 13px;border-radius:14px;
+    background:rgba(15,23,68,.82);padding:8px 13px;border-radius:14px;
     border:2px solid rgba(56,189,248,.65);display:flex;align-items:center;gap:10px;
-    box-shadow:0 0 12px rgba(217,70,239,.3);
+    box-shadow:0 0 14px rgba(217,70,239,.35);backdrop-filter:blur(4px);
   }
   #scoreBar{
     position:fixed;z-index:10;top:58px;left:50%;transform:translateX(-50%);
-    background:rgba(15,23,68,.78);color:#fef08a;padding:6px 16px;border-radius:14px;
-    border:1.5px solid rgba(217,70,239,.65);font-size:13px;pointer-events:none;
+    background:rgba(15,23,68,.82);color:#fef08a;padding:6px 16px;border-radius:14px;
+    border:1.5px solid rgba(217,70,239,.7);font-size:13px;pointer-events:none;
     white-space:nowrap;
   }
 
-  /* CONTROLES */
   #controls{
     position:fixed;z-index:30;bottom:max(18px,env(safe-area-inset-bottom));left:16px;right:16px;
     display:flex;justify-content:space-between;align-items:end;pointer-events:none;
@@ -106,16 +103,15 @@
   .btn.jump{background:linear-gradient(180deg,#38bdf8,#1d4ed8)}
   .btn.boost{background:linear-gradient(180deg,#f472b6,#9333ea)}
 
-  /* GAME OVER */
   #gameOver{
     display:none;position:fixed;inset:0;z-index:55;
-    background:rgba(5,13,42,.82);backdrop-filter:blur(6px);
+    background:rgba(5,13,42,.85);backdrop-filter:blur(8px);
     flex-direction:column;align-items:center;justify-content:center;gap:16px;
     color:#fff;text-align:center;padding:24px;
   }
   #gameOver h2{font-size:clamp(34px,9vw,48px);margin:0;color:#facc15;text-shadow:0 4px 0 #78350f}
   .stats{
-    background:rgba(15,23,68,.9);border:2px solid #38bdf8;border-radius:20px;
+    background:rgba(15,23,68,.92);border:2px solid #38bdf8;border-radius:20px;
     padding:16px 28px;font-size:16px;line-height:1.9;
   }
 </style>
@@ -132,7 +128,7 @@
     <div class="logo-top">GABRIEL</div>
     <div class="logo-bottom">RUN</div>
   </div>
-  <div class="status-box" id="loadingText">Preparando a pista neon de inverno...</div>
+  <div class="status-box" id="loadingText">Preparando o mundo neon de inverno...</div>
   <div class="progress-wrap">
     <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
     <button class="big-btn" id="startBtn">JOGAR</button>
@@ -171,13 +167,11 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-// Áudio simples via Web Audio API
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playBeep(freq, dur=0.1, type='sine', vol=0.12){
   try{
     if(audioCtx.state==='suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
     osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
     gain.gain.setValueAtTime(vol, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
@@ -186,7 +180,6 @@ function playBeep(freq, dur=0.1, type='sine', vol=0.12){
   }catch(_){}
 }
 
-// Cena 3D
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x091642);
 scene.fog = new THREE.FogExp2(0x091642, 0.011);
@@ -196,17 +189,17 @@ const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.25;
 document.body.appendChild(renderer.domElement);
 
-// Luzes
 scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x1e1b4b, 1.4));
-const sun = new THREE.DirectionalLight(0xe0f2fe, 1.8);
-sun.position.set(-25, 50, 20); sun.castShadow = true; scene.add(sun);
-const pinkLight = new THREE.PointLight(0xff2ed1, 30, 80); pinkLight.position.set(-10, 8, -20); scene.add(pinkLight);
-const cyanLight = new THREE.PointLight(0x00e5ff, 30, 80); cyanLight.position.set(10, 8, -30); scene.add(cyanLight);
+const moonLight = new THREE.DirectionalLight(0xe0f2fe, 1.8);
+moonLight.position.set(-25, 50, 20); moonLight.castShadow = true; scene.add(moonLight);
+const pinkLight = new THREE.PointLight(0xff2ed1, 38, 85); pinkLight.position.set(-10, 8, -20); scene.add(pinkLight);
+const cyanLight = new THREE.PointLight(0x00e5ff, 38, 85); cyanLight.position.set(10, 8, -30); scene.add(cyanLight);
 
 const mat = (c,r=0.75) => new THREE.MeshStandardMaterial({color:c, roughness:r});
 const glow = (c,e,i=1.5) => new THREE.MeshStandardMaterial({color:c, emissive:e, emissiveIntensity:i, roughness:0.25});
@@ -214,13 +207,13 @@ const glow = (c,e,i=1.5) => new THREE.MeshStandardMaterial({color:c, emissive:e,
 // Estrelas e lua
 const sGeo = new THREE.BufferGeometry();
 const sPos = [];
-for(let i=0;i<500;i++) sPos.push((Math.random()-0.5)*260, 15+Math.random()*95, -Math.random()*220);
+for(let i=0;i<600;i++) sPos.push((Math.random()-0.5)*260, 15+Math.random()*95, -Math.random()*220);
 sGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
 scene.add(new THREE.Points(sGeo, new THREE.PointsMaterial({color:0xffffff, size:0.75})));
 const moon = new THREE.Mesh(new THREE.SphereGeometry(7,20,20), new THREE.MeshBasicMaterial({color:0xfef08a}));
 moon.position.set(42, 58, -160); scene.add(moon);
 
-// Pista neon infinita (textura animada)
+// Pista neon infinita
 function makeRoadTex(){
   const c = document.createElement('canvas'); c.width=512; c.height=512;
   const ctx = c.getContext('2d');
@@ -246,11 +239,10 @@ for(const bx of [-7, 7]){
   rail.position.set(bx,0.14,-90); scene.add(rail);
 }
 
-// Chão de neve lateral
 const snowGround = new THREE.Mesh(new THREE.PlaneGeometry(200,240), mat(0xdbeafe,0.9));
 snowGround.rotation.x=-Math.PI/2; snowGround.position.set(0,-0.05,-90); scene.add(snowGround);
 
-// Cenário lateral que desliza em loop
+// Cenário lateral
 const props = [];
 function makePine(x,z){
   const g = new THREE.Group();
@@ -271,13 +263,19 @@ function makeHouse(x,z){
   win.position.set(0,2.2,2.55); g.add(win);
   g.position.set(x,0,z); scene.add(g); props.push(g);
 }
+function makeLamp(x,z){
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,5.5,8), mat(0x334155)); pole.position.y=2.75; g.add(pole);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.35,10,10), glow(0x38bdf8,0x00e5ff,2.2)); bulb.position.y=5.6; g.add(bulb);
+  g.position.set(x,0,z); scene.add(g); props.push(g);
+}
 for(let z=10; z>-170; z-=18){
-  makePine(-10.5, z);
-  makePine(10.5, z-8);
-  if(Math.abs(z)%36===0){ makeHouse(-16, z); makeHouse(16, z-10); }
+  makePine(-10.8, z); makePine(10.8, z-8);
+  makeLamp(-7.8, z-4); makeLamp(7.8, z-13);
+  if(Math.abs(z)%36===0){ makeHouse(-16.5, z); makeHouse(16.5, z-10); }
 }
 
-// Personagem Gabriel (fallback procedural animado)
+// Personagem
 let limbL=null, limbR=null, legL=null, legR=null;
 function createBoy(){
   const g = new THREE.Group();
@@ -290,16 +288,15 @@ function createBoy(){
   limbR = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.12,0.85,10), purple); limbR.position.set(0.62,1.35,0); g.add(limbR);
   legL = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.15,0.8,10), jeans); legL.position.set(-0.26,0.55,0); g.add(legL);
   legR = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.15,0.8,10), jeans); legR.position.set(0.26,0.55,0); g.add(legR);
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
+  g.traverse(o=>{if(o.isMesh) o.castShadow=true;});
   return g;
 }
 
 const player = new THREE.Group();
-player.rotation.y = Math.PI; // Olhando para frente (-Z)
+player.rotation.y = Math.PI;
 scene.add(player);
 let mixer = null;
 
-// Carregamento GLB / fallback
 const barFill = document.querySelector('#barFill');
 const loadingText = document.querySelector('#loadingText');
 const startBtn = document.querySelector('#startBtn');
@@ -324,26 +321,36 @@ new GLTFLoader().load('./cartoon-boy-character.glb', gltf=>{
   ready('Mundo neon pronto! Toque em JOGAR.');
 });
 
-// Estado do jogo
+// Efeito de explosão de partículas ao coletar
+const bursts = [];
+function spawnBurst(pos, color){
+  for(let i=0;i<10;i++){
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.18), new THREE.MeshBasicMaterial({color}));
+    p.position.copy(pos);
+    p.userData.v = new THREE.Vector3((Math.random()-0.5)*7, Math.random()*6+2, (Math.random()-0.5)*7);
+    p.userData.life = 0.45;
+    scene.add(p); bursts.push(p);
+  }
+}
+
+// Estado
 const LANES = [-3.6, 0, 3.6];
-let currentLane = 1, targetX = 0;
-let playing = false, gameOverState = false;
-let speed = 22, boostTimer = 0;
-let vy = 0, onGround = true;
-let score = 0, best = Number(localStorage.getItem('gabriel_best') || 0);
+let currentLane = 1, targetX = 0, playing = false;
+let speed = 22, boostTimer = 0, shakeTimer = 0;
+let vy = 0, onGround = true, score = 0;
+let best = Number(localStorage.getItem('gabriel_best') || 0);
 let coins = 0, gems = 0, lives = 3, invuln = 0;
 document.querySelector('#best').textContent = best;
 
-// Colecionáveis e obstáculos
 const obstacles = [], collectibles = [];
 const coinMat = glow(0xfacc15, 0xca8a04, 1.2);
 const gemMat = glow(0xf472b6, 0xd946ef, 1.9);
-const obsMat = glow(0xef4444, 0xb91c1c, 0.9);
+const obsMat = glow(0xef4444, 0xb91c1c, 1.0);
 
 function spawnWave(z){
   const obsLane = Math.floor(Math.random()*3);
-  const barrier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 0.8), obsMat);
-  barrier.position.set(LANES[obsLane], 0.7, z);
+  const barrier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.45, 0.8), obsMat);
+  barrier.position.set(LANES[obsLane], 0.72, z);
   barrier.castShadow = true;
   scene.add(barrier); obstacles.push(barrier);
 
@@ -353,7 +360,7 @@ function spawnWave(z){
     ? new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), gemMat)
     : new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.14, 10, 18), coinMat);
   item.userData.type = isGem ? 'gem' : 'coin';
-  item.position.set(LANES[bonusLane], 1.4, z);
+  item.position.set(LANES[bonusLane], 1.45, z);
   scene.add(item); collectibles.push(item);
 }
 
@@ -365,7 +372,7 @@ function clearEntities(){
 function resetGame(){
   clearEntities();
   currentLane = 1; targetX = 0; player.position.set(0,0,0);
-  speed = 22; boostTimer = 0; vy = 0; onGround = true;
+  speed = 22; boostTimer = 0; shakeTimer = 0; vy = 0; onGround = true;
   score = 0; coins = 0; gems = 0; lives = 3; invuln = 0;
   document.querySelector('#coins').textContent = 0;
   document.querySelector('#gems').textContent = 0;
@@ -373,7 +380,7 @@ function resetGame(){
   document.querySelector('#lives').textContent = '❤️❤️❤️';
   for(let z=-30; z>-160; z-=24) spawnWave(z);
   document.querySelector('#gameOver').style.display = 'none';
-  playing = true; gameOverState = false;
+  playing = true;
 }
 
 startBtn.addEventListener('click', ()=>{
@@ -384,7 +391,6 @@ startBtn.addEventListener('click', ()=>{
 });
 document.querySelector('#restartBtn').addEventListener('click', resetGame);
 
-// Ações
 function moveLane(dir){
   if(!playing) return;
   currentLane = THREE.MathUtils.clamp(currentLane + dir, 0, 2);
@@ -393,22 +399,20 @@ function moveLane(dir){
 }
 function doJump(){
   if(!playing || !onGround) return;
-  vy = 11.5; onGround = false;
+  vy = 11.8; onGround = false;
   playBeep(520, 0.14, 'sine', 0.1);
 }
 function doBoost(){
   if(!playing) return;
-  boostTimer = 2.2;
-  playBeep(760, 0.2, 'sawtooth', 0.08);
+  boostTimer = 2.4;
+  playBeep(760, 0.22, 'sawtooth', 0.08);
 }
 
-// Botões touch
 document.querySelector('#btnLeft').addEventListener('pointerdown', e=>{e.preventDefault();moveLane(-1);});
 document.querySelector('#btnRight').addEventListener('pointerdown', e=>{e.preventDefault();moveLane(1);});
 document.querySelector('#btnJump').addEventListener('pointerdown', e=>{e.preventDefault();doJump();});
 document.querySelector('#btnBoost').addEventListener('pointerdown', e=>{e.preventDefault();doBoost();});
 
-// Teclado
 addEventListener('keydown', e=>{
   if(e.code==='ArrowLeft'||e.code==='KeyA') moveLane(-1);
   if(e.code==='ArrowRight'||e.code==='KeyD') moveLane(1);
@@ -416,10 +420,9 @@ addEventListener('keydown', e=>{
   if(e.code==='ShiftLeft'||e.code==='ShiftRight') doBoost();
 });
 
-// Neve caindo
 const snowGeo = new THREE.BufferGeometry();
 const snowArr = [];
-for(let i=0;i<300;i++) snowArr.push((Math.random()-0.5)*90, Math.random()*35, -Math.random()*120);
+for(let i=0;i<320;i++) snowArr.push((Math.random()-0.5)*90, Math.random()*35, -Math.random()*120);
 snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(snowArr,3));
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff,size:0.28,transparent:true,opacity:0.85}));
 scene.add(snow);
@@ -431,7 +434,7 @@ let spawnTimer = 0;
 const clock = new THREE.Clock();
 
 function triggerGameOver(){
-  playing = false; gameOverState = true;
+  playing = false;
   const final = Math.floor(score);
   if(final > best){ best = final; localStorage.setItem('gabriel_best', best); }
   document.querySelector('#best').textContent = best;
@@ -450,49 +453,50 @@ function animate(){
 
   if(playing){
     if(boostTimer > 0) boostTimer -= dt;
+    if(shakeTimer > 0) shakeTimer -= dt;
     if(invuln > 0){
       invuln -= dt;
       player.visible = Math.floor(invuln*16)%2===0;
     } else player.visible = true;
 
-    speed = Math.min(46, speed + dt*0.45);
-    const activeSpeed = boostTimer > 0 ? speed + 14 : speed;
+    speed = Math.min(48, speed + dt*0.45);
+    const activeSpeed = boostTimer > 0 ? speed + 15 : speed;
     roadTex.offset.y -= activeSpeed * dt * 0.045;
     score += activeSpeed * dt;
     document.querySelector('#score').textContent = Math.floor(score);
 
-    // Movimento do jogador
+    // FOV dinâmico no turbo + tremor na batida
+    const targetFov = boostTimer > 0 ? 78 : 65;
+    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt*6));
+    camera.updateProjectionMatrix();
+    camera.position.x = shakeTimer > 0 ? (Math.random()-0.5)*0.6 : 0;
+    camera.position.y = 5.2 + (shakeTimer > 0 ? (Math.random()-0.5)*0.4 : 0);
+
     player.position.x = THREE.MathUtils.lerp(player.position.x, targetX, Math.min(1, dt*14));
     vy -= 28*dt; player.position.y += vy*dt;
     if(player.position.y <= 0){ player.position.y=0; vy=0; onGround=true; }
 
-    // Animação simples dos braços e pernas (fallback)
     if(legL && legR){
-      const t = clock.elapsedTime * 12;
-      legL.rotation.x = Math.sin(t)*0.7;
-      legR.rotation.x = -Math.sin(t)*0.7;
-      limbL.rotation.x = -Math.sin(t)*0.6;
-      limbR.rotation.x = Math.sin(t)*0.6;
+      const t = clock.elapsedTime * 13;
+      legL.rotation.x = Math.sin(t)*0.7; legR.rotation.x = -Math.sin(t)*0.7;
+      limbL.rotation.x = -Math.sin(t)*0.6; limbR.rotation.x = Math.sin(t)*0.6;
     }
 
-    // Cenário lateral
     for(const p of props){
       p.position.z += activeSpeed * dt;
       if(p.position.z > 14) p.position.z -= 180;
     }
 
-    // Spawner
     spawnTimer += dt;
-    const interval = Math.max(0.65, 1.35 - (speed-22)*0.025);
+    const interval = Math.max(0.62, 1.35 - (speed-22)*0.025);
     if(spawnTimer >= interval){ spawnTimer=0; spawnWave(-155); }
 
-    // Obstáculos e colisão
     for(let i=obstacles.length-1;i>=0;i--){
       const o = obstacles[i];
       o.position.z += activeSpeed * dt;
       if(Math.abs(o.position.z) < 1.1 && Math.abs(o.position.x - player.position.x) < 1.2 && player.position.y < 1.25){
         if(invuln <= 0 && boostTimer <= 0){
-          lives--; invuln = 1.4;
+          lives--; invuln = 1.4; shakeTimer = 0.35;
           document.querySelector('#lives').textContent = '❤️'.repeat(Math.max(0,lives));
           playBeep(210, 0.2, 'square', 0.14);
           if(lives <= 0) triggerGameOver();
@@ -501,21 +505,36 @@ function animate(){
       if(o.position.z > 12){ scene.remove(o); obstacles.splice(i,1); }
     }
 
-    // Colecionáveis
     for(let i=collectibles.length-1;i>=0;i--){
       const c = collectibles[i];
       c.position.z += activeSpeed * dt;
       c.rotation.y += dt*3;
       if(Math.abs(c.position.z) < 1.3 && Math.abs(c.position.x - player.position.x) < 1.4 && Math.abs(c.position.y - (player.position.y+1.2)) < 1.5){
-        if(c.userData.type==='gem'){ gems++; score+=50; playBeep(880,0.14,'sine',0.12); document.querySelector('#gems').textContent=gems; }
-        else { coins++; score+=15; playBeep(660,0.09,'sine',0.1); document.querySelector('#coins').textContent=coins; }
+        if(c.userData.type==='gem'){
+          gems++; score+=50; playBeep(880,0.14,'sine',0.12);
+          document.querySelector('#gems').textContent=gems;
+          spawnBurst(c.position, 0xf472b6);
+        } else {
+          coins++; score+=15; playBeep(660,0.09,'sine',0.1);
+          document.querySelector('#coins').textContent=coins;
+          spawnBurst(c.position, 0xfacc15);
+        }
         scene.remove(c); collectibles.splice(i,1); continue;
       }
       if(c.position.z > 12){ scene.remove(c); collectibles.splice(i,1); }
     }
   }
 
-  // Neve
+  // Atualizar partículas de coleta
+  for(let i=bursts.length-1;i>=0;i--){
+    const b = bursts[i];
+    b.userData.life -= dt;
+    b.position.addScaledVector(b.userData.v, dt);
+    b.userData.v.y -= 15*dt;
+    b.scale.setScalar(Math.max(0.01, b.userData.life*2));
+    if(b.userData.life <= 0){ scene.remove(b); bursts.splice(i,1); }
+  }
+
   const sp = snow.geometry.attributes.position.array;
   for(let i=1;i<sp.length;i+=3){ sp[i]-=dt*3.5; if(sp[i]<0) sp[i]=35; }
   snow.geometry.attributes.position.needsUpdate = true;
