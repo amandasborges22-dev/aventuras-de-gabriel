@@ -217,6 +217,23 @@ function start(){
  score=0;coins=0;lane=1;jumpY=0;jumpV=0;
  speed=.27;spawn=0;phase=1;elapsed=0;
  player.position.set(0,0,3);
+ // CARREGAR GABRIEL EM 3D
+let gabriel3D = null;
+
+const loader = new THREE.ObjectLoader();
+
+import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')
+.then(({ GLTFLoader }) => {
+  const gltfLoader = new GLTFLoader();
+
+  gltfLoader.load('./cartoon-boy-character.glb', (gltf) => {
+    gabriel3D = gltf.scene;
+    gabriel3D.scale.set(1.2, 1.2, 1.2);
+    gabriel3D.position.set(0, 0, 3);
+    scene.add(gabriel3D);
+    player.visible = false;
+  });
+});
  updateHUD();running=true;message.style.display='none';
 }
 function endGame(){
@@ -298,6 +315,13 @@ function animate(){
    }
   }
  }
+ // MOVIMENTAÇÃO DO GABRIEL 3D
+if (gabriel3D) {
+  gabriel3D.position.x = player.position.x;
+  gabriel3D.position.y = player.position.y;
+  gabriel3D.position.z = player.position.z;
+  gabriel3D.rotation.y = Math.PI;
+}
  renderer.render(scene,camera);
 }
 animate();
