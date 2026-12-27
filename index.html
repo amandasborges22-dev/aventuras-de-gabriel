@@ -174,6 +174,39 @@ criarCasa(-19, -58, 0xd4a5ed);
 criarCasa(19, -58, 0x9bd49a);
 criarCasa(-19, -81, 0xffcc91);
 criarCasa(19, -81, 0xf4a6bd);
+ // ARVORES 3D DA CIDADE
+function criarArvore(x, z) {
+  const arvore = new THREE.Group();
+
+  const tronco = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.5, 3, 12),
+    new THREE.MeshStandardMaterial({color: 0x754426})
+  );
+  tronco.position.y = 1.5;
+  arvore.add(tronco);
+
+  const copa = new THREE.Mesh(
+    new THREE.SphereGeometry(2.2, 24, 20),
+    new THREE.MeshStandardMaterial({
+      color: 0x319b50,
+      roughness: 1
+    })
+  );
+  copa.position.y = 4;
+  arvore.add(copa);
+
+  arvore.position.set(x, 0, z);
+  arvore.traverse(obj => {
+    if (obj.isMesh) obj.castShadow = true;
+  });
+
+  scene.add(arvore);
+}
+
+for (let z = -100; z < 30; z += 18) {
+  criarArvore(-13, z);
+  criarArvore(13, z);
+}
 scene.fog=new THREE.Fog(0x83d4ff,65,190);
 
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
