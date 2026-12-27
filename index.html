@@ -612,7 +612,23 @@ function animate(){
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const direction=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));
   if(direction.length()>1)direction.normalize();
-  if(direction.length()>.05){
+  if (Math.abs(moveX) > 0.08 || Math.abs(moveY) > 0.08) {
+  const movimento = new THREE.Vector3(
+    moveX,
+    0,
+    moveY
+  );
+
+  movimento.normalize();
+
+  const velocidade = running ? 11 : 6;
+
+  player.position.x += movimento.x * velocidade * dt;
+  player.position.z += movimento.z * velocidade * dt;
+
+  yaw = Math.atan2(-movimento.x, -movimento.z);
+  player.rotation.y = yaw;
+}
    player.position.addScaledVector(direction,speed*dt);
    yaw=Math.atan2(-direction.x,-direction.z);
    player.rotation.y=yaw;
