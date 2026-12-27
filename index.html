@@ -1,681 +1,131 @@
 <!DOCTYPE html>
-
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>As Aventuras de Gabriel - PRO</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#8bd7ff;font-family:Arial,sans-serif;touch-action:none}
-canvas{display:block}
-#loading{position:fixed;inset:0;background:#10243b;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20;text-align:center}
-#loading h1{color:#ffe36a;font-size:27px}
-#loading p{padding:12px}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;color:white;font-weight:bold;text-shadow:0 2px 5px #172b40}
-.panel{background:#173b58cc;padding:10px 14px;border-radius:14px;border:2px solid #ffffff55}
-#mission{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#173b58dd;color:white;padding:9px 15px;border-radius:14px;text-align:center;font-size:13px;max-width:85%;pointer-events:none}
-#controls{
- position:fixed;
- z-index:30;
- bottom:22px;
- left:18px;
- right:18px;
- display:flex;
- justify-content:space-between;
- align-items:end;
- pointer-events:auto;
-}
-
-#stick,.action{
- pointer-events:auto;
- touch-action:none;
-}
-#stick{width:116px;height:116px;border-radius:50%;background:#ffffff55;border:3px solid #fff9;position:relative;touch-action:none}
-#knob{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#fff;border:3px solid #3988c5;box-shadow:0 3px 8px #0005}
-.actions{display:flex;gap:10px;align-items:end}
-.action{width:66px;height:66px;border:3px solid white;border-radius:50%;background:#ffb52f;color:#49300b;font-size:12px;font-weight:bold;box-shadow:0 4px 8px #0005}
-.action.blue{background:#54c5f5;color:#07304a}
-#hint{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);color:white;background:#173b58bb;padding:7px 12px;border-radius:12px;font-size:12px;white-space:nowrap}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif;touch-action:none}canvas{display:block;position:fixed;inset:0;z-index:0}#loading{position:fixed;inset:0;background:#10243b;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:50;text-align:center;padding:24px}#loading h1{color:#ffe36a;font-size:clamp(22px,6vw,32px)}#loading p{line-height:1.5;max-width:320px}#hud{position:fixed;z-index:10;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;color:white;font-weight:bold;text-shadow:0 2px 5px #172b40}.panel{background:#173b58dd;padding:10px 14px;border-radius:14px;border:2px solid #ffffff55;font-size:14px}#mission{position:fixed;z-index:10;top:65px;left:50%;transform:translateX(-50%);background:#173b58dd;color:white;padding:9px 15px;border-radius:14px;text-align:center;font-size:13px;max-width:88%;pointer-events:none}#controls{position:fixed;z-index:30;bottom:max(18px,env(safe-area-inset-bottom));left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}.control-side,.actions{pointer-events:auto}#stick{width:116px;height:116px;border-radius:50%;background:#ffffff55;border:3px solid #fff9;position:relative;touch-action:none;pointer-events:auto}#knob{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#fff;border:3px solid #3988c5;box-shadow:0 3px 8px #0005;pointer-events:none}.actions{display:flex;gap:8px;align-items:end}.action{width:clamp(55px,17vw,68px);height:clamp(55px,17vw,68px);border:3px solid white;border-radius:50%;background:#ffb52f;color:#49300b;font-size:11px;font-weight:bold;box-shadow:0 4px 8px #0005;touch-action:none;pointer-events:auto}.action.blue{background:#54c5f5;color:#07304a}#hint{position:fixed;z-index:10;bottom:145px;left:50%;transform:translateX(-50%);color:white;background:#173b58bb;padding:7px 12px;border-radius:12px;font-size:12px;white-space:nowrap;pointer-events:none}@media(max-width:380px){#stick{width:100px;height:100px}#knob{left:23px;top:23px}.actions{gap:5px}}
 </style>
-<script type="importmap">
-{
- "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
- }
-}
-</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="loading">
-<h1>AS AVENTURAS DE GABRIEL</h1>
-<p>Preparando o mundo de aventura...</p>
-</div>
-
-<div id="hud">
- <div class="panel">⭐ <span id="coins">0</span></div>
- <div class="panel">🌎 MUNDO ABERTO</div>
-</div>
+<div id="loading"><h1>AS AVENTURAS DE GABRIEL</h1><p id="loadingText">Preparando o mundo de aventura...</p></div>
+<div id="hud"><div class="panel">⭐ <span id="coins">0</span></div><div class="panel">🌎 MUNDO ABERTO</div></div>
 <div id="mission">Missão: explore o mundo e encontre as moedas!</div>
 <div id="hint">Use o controle para movimentar Gabriel</div>
-
-<div id="controls">
- <div id="stick"><div id="knob"></div></div>
- <div class="actions">
-  <button class="action blue" id="jump">PULAR</button>
-  <button class="action" id="run">CORRER</button>
-  <button class="action" id="kick">CHUTAR</button>
- </div>
-</div>
-
+<div id="controls"><div class="control-side"><div id="stick"><div id="knob"></div></div></div><div class="actions"><button class="action blue" id="jump">PULAR</button><button class="action" id="run">CORRER</button><button class="action" id="kick">CHUTAR</button></div></div>
 <script type="module">
-import * as THREE from "three";
-import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-const scene=new THREE.Scene();
- scene.background = new THREE.Color(0x87CEEB);
-scene.fog = new THREE.Fog(0x87CEEB, 45, 180);
-
-// Iluminação cinematográfica
-scene.add(new THREE.HemisphereLight(0xc9eaff, 0x64834c, 2));
-
-const sol = new THREE.DirectionalLight(0xfff0cf, 3);
-sol.position.set(-35, 60, 25);
-sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048);
-scene.add(sol);
-
-// Terreno verde
-const terreno = new THREE.Mesh(
-  new THREE.PlaneGeometry(260, 260),
-  new THREE.MeshStandardMaterial({
-    color: 0x65a94b,
-    roughness: 1
-  })
-);
-terreno.rotation.x = -Math.PI / 2;
-terreno.position.y = -0.05;
-terreno.receiveShadow = true;
-scene.add(terreno);
-
-// Rua principal
-const rua = new THREE.Mesh(
-  new THREE.PlaneGeometry(18, 220),
-  new THREE.MeshStandardMaterial({
-    color: 0x41464b,
-    roughness: 0.9
-  })
-);
-rua.rotation.x = -Math.PI / 2;
-rua.position.set(0, 0.02, -35);
-scene.add(rua);
-
-// Faixa central da rua
-for (let z = -140; z < 75; z += 12) {
-  const faixa = new THREE.Mesh(
-    new THREE.BoxGeometry(0.22, 0.035, 5),
-    new THREE.MeshStandardMaterial({color: 0xffdf63})
-  );
-  faixa.position.set(0, 0.07, z);
-  scene.add(faixa);
-}
-
-// Calçadas
-for (const x of [-10, 10]) {
-  const calcada = new THREE.Mesh(
-    new THREE.BoxGeometry(3, 0.25, 220),
-    new THREE.MeshStandardMaterial({color: 0xd5c9ad})
-  );
-  calcada.position.set(x, 0.12, -35);
-  scene.add(calcada);
-}
- // CASAS COLORIDAS DA CIDADE
-function criarCasa(x, z, cor) {
-  const casa = new THREE.Group();
-
-  const paredes = new THREE.Mesh(
-    new THREE.BoxGeometry(9, 5, 8),
-    new THREE.MeshStandardMaterial({
-      color: cor,
-      roughness: 0.85
-    })
-  );
-  paredes.position.y = 2.5;
-  casa.add(paredes);
-
-  const telhado = new THREE.Mesh(
-    new THREE.ConeGeometry(7, 3, 4),
-    new THREE.MeshStandardMaterial({
-      color: 0x9b3828
-    })
-  );
-  telhado.rotation.y = Math.PI / 4;
-  telhado.position.y = 6.2;
-  casa.add(telhado);
-
-  const porta = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 3, 0.15),
-    new THREE.MeshStandardMaterial({color: 0x603c27})
-  );
-  porta.position.set(0, 1.5, 4.08);
-  casa.add(porta);
-
-  const janelaMaterial = new THREE.MeshStandardMaterial({
-    color: 0x9de5ff,
-    metalness: 0.2,
-    roughness: 0.2
-  });
-
-  for (const xJanela of [-2.7, 2.7]) {
-    const janela = new THREE.Mesh(
-      new THREE.BoxGeometry(1.7, 1.5, 0.18),
-      janelaMaterial
-    );
-    janela.position.set(xJanela, 3.1, 4.1);
-    casa.add(janela);
-  }
-
-  casa.position.set(x, 0, z);
-  scene.add(casa);
-}
-
-// Casas dos dois lados da rua
-criarCasa(-19, -12, 0xffb66d);
-criarCasa(19, -12, 0xffdf83);
-criarCasa(-19, -35, 0xf28f91);
-criarCasa(19, -35, 0x83c9e8);
-criarCasa(-19, -58, 0xd4a5ed);
-criarCasa(19, -58, 0x9bd49a);
-criarCasa(-19, -81, 0xffcc91);
-criarCasa(19, -81, 0xf4a6bd);
- // ARVORES 3D DA CIDADE
-function criarArvore(x, z) {
-  const arvore = new THREE.Group();
-
-  const tronco = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.5, 3, 12),
-    new THREE.MeshStandardMaterial({color: 0x754426})
-  );
-  tronco.position.y = 1.5;
-  arvore.add(tronco);
-
-  const copa = new THREE.Mesh(
-    new THREE.SphereGeometry(2.2, 24, 20),
-    new THREE.MeshStandardMaterial({
-      color: 0x319b50,
-      roughness: 1
-    })
-  );
-  copa.position.y = 4;
-  arvore.add(copa);
-
-  arvore.position.set(x, 0, z);
-  arvore.traverse(obj => {
-    if (obj.isMesh) obj.castShadow = true;
-  });
-
-  scene.add(arvore);
-}
-
-for (let z = -100; z < 30; z += 18) {
-  criarArvore(-13, z);
-  criarArvore(13, z);
-}
- // CAMPO DE FUTEBOL
-const campo = new THREE.Mesh(
-  new THREE.PlaneGeometry(48, 32),
-  new THREE.MeshStandardMaterial({color: 0x278b42})
-);
-campo.rotation.x = -Math.PI / 2;
-campo.position.set(-45, 0.04, -35);
-scene.add(campo);
-
-// Linhas do campo
-function linhaCampo(x, z, largura, altura) {
-  const linha = new THREE.Mesh(
-    new THREE.BoxGeometry(largura, 0.04, altura),
-    new THREE.MeshStandardMaterial({color: 0xffffff})
-  );
-  linha.position.set(x, 0.09, z);
-  scene.add(linha);
-}
-
-linhaCampo(-45, -35, 48, 0.18);
-linhaCampo(-45, -19, 0.18, 32);
-linhaCampo(-45, -51, 0.18, 32);
-linhaCampo(-45, -35, 0.18, 32);
-
-// Círculo central
-const circulo = new THREE.Mesh(
-  new THREE.RingGeometry(4.8, 5, 48),
-  new THREE.MeshStandardMaterial({color: 0xffffff, side: THREE.DoubleSide})
-);
-circulo.rotation.x = -Math.PI / 2;
-circulo.position.set(-45, 0.1, -35);
-scene.add(circulo);
-
-// Traves
-function criarTrave(x, z) {
-  const material = new THREE.MeshStandardMaterial({color: 0xffffff});
-  const trave = new THREE.Group();
-
-  for (const px of [-3, 3]) {
-    const poste = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.13, 0.13, 3, 12),
-      material
-    );
-    poste.position.set(px, 1.5, 0);
-    trave.add(poste);
-  }
-
-  const travessao = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.13, 0.13, 6, 12),
-    material
-  );
-  travessao.rotation.z = Math.PI / 2;
-  travessao.position.y = 3;
-  trave.add(travessao);
-
-  trave.position.set(x, 0, z);
-  scene.add(trave);
-}
-
-criarTrave(-45, -19);
-criarTrave(-45, -51);
- // ESTRADA DE LIGACAO COM O PARQUE
-const estradaParque = new THREE.Mesh(
-  new THREE.PlaneGeometry(100, 10),
-  new THREE.MeshStandardMaterial({color: 0x41464b})
-);
-estradaParque.rotation.x = -Math.PI / 2;
-estradaParque.position.set(0, 0.05, -105);
-scene.add(estradaParque);
-
-// Faixas da estrada
-for (let x = -45; x <= 45; x += 12) {
-  const faixa = new THREE.Mesh(
-    new THREE.BoxGeometry(5, 0.04, 0.2),
-    new THREE.MeshStandardMaterial({color: 0xffdf63})
-  );
-  faixa.position.set(x, 0.1, -105);
-  scene.add(faixa);
-}
- // PRACA CENTRAL COM LAGO
-const praca = new THREE.Mesh(
-  new THREE.PlaneGeometry(42, 35),
-  new THREE.MeshStandardMaterial({color: 0x91b96a})
-);
-praca.rotation.x = -Math.PI / 2;
-praca.position.set(35, 0.03, -35);
-scene.add(praca);
-
-// Lago
-const lago = new THREE.Mesh(
-  new THREE.CircleGeometry(8, 48),
-  new THREE.MeshStandardMaterial({
-    color: 0x36bce8,
-    metalness: 0.25,
-    roughness: 0.2
-  })
-);
-lago.rotation.x = -Math.PI / 2;
-lago.position.set(35, 0.08, -35);
-scene.add(lago);
-
-// Fonte central
-const fonte = new THREE.Mesh(
-  new THREE.CylinderGeometry(2, 2.5, 0.6, 32),
-  new THREE.MeshStandardMaterial({color: 0xd7d7d7})
-);
-fonte.position.set(35, 0.4, -35);
-scene.add(fonte);
-
-// Bancos da praça
-for (let i = 0; i < 4; i++) {
-  const banco = new THREE.Mesh(
-    new THREE.BoxGeometry(3, 0.35, 0.8),
-    new THREE.MeshStandardMaterial({color: 0x754426})
-  );
-  const angulo = i * Math.PI / 2;
-  banco.position.set(
-    35 + Math.cos(angulo) * 13,
-    0.5,
-    -35 + Math.sin(angulo) * 13
-  );
-  banco.rotation.y = -angulo;
-  scene.add(banco);
-}
-
-// Árvores da praça
-criarArvore(22, -23);
-criarArvore(48, -23);
-criarArvore(22, -47);
-criarArvore(48, -47);
-scene.fog=new THREE.Fog(0x83d4ff,65,190);
-
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 90, 260);
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 600);
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x547b48,2));
-const sun=new THREE.DirectionalLight(0xfff1d2,2.5);
-sun.position.set(-35,60,30);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+scene.add(new THREE.HemisphereLight(0xd9efff, 0x547448, 2.0));
+const sun = new THREE.DirectionalLight(0xfff0d2, 2.4);
+sun.position.set(-35, 65, 30); sun.castShadow = true;
+sun.shadow.mapSize.set(1536,1536); sun.shadow.camera.left=-100; sun.shadow.camera.right=100; sun.shadow.camera.top=100; sun.shadow.camera.bottom=-100;
 scene.add(sun);
+const material = (color, roughness=0.85) => new THREE.MeshStandardMaterial({color, roughness});
+function addMesh(mesh,x,y,z){mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;}
 
-const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
-const grass=mat(0x55b95c);
-const roadMat=mat(0x444b55);
-const white=mat(0xffffff);
-const trunk=mat(0x80502d);
-const leaves=mat(0x269c55);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),grass);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
+// Um único terreno e uma única cidade: evita sobreposição de cenários.
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300,300), material(0x68b653));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(18,230), material(0x424950));
+road.rotation.x=-Math.PI/2; road.position.set(0,0.025,-35); scene.add(road);
+for(let z=-145;z<75;z+=12){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,5),material(0xffdf63));addMesh(stripe,0,.06,z);}
+for(const x of [-10.5,10.5]){const sidewalk=new THREE.Mesh(new THREE.BoxGeometry(3,.22,230),material(0xd5c9ad));addMesh(sidewalk,x,.1,-35);}
 
-function add(mesh,x,y,z){
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- scene.add(mesh);
- return mesh;
-}
-function tree(x,z,size=1){
- const t=new THREE.Mesh(new THREE.CylinderGeometry(.22*size,.35*size,2*size,10),trunk);
- add(t,x,size,z);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25*size,16,12),leaves);
- add(crown,x,2.4*size,z);
- const crown2=new THREE.Mesh(new THREE.SphereGeometry(.8*size,14,10),mat(0x39b966));
- add(crown2,x+.55*size,2.8*size,z+.1*size);
-}
-function building(x,z,w,d,h,color){
- const wall=mat(color);
- const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);
- add(body,x,h/2,z);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,.9,4),mat(0xd66e43));
- roof.rotation.y=Math.PI/4;
- add(roof,x,h+.4,z);
- for(let y=1.3;y<h-0.5;y+=1.7){
-  for(let xx=-w/2+.65;xx<w/2-.3;xx+=1.25){
-   const win=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.06),mat(0x9de5ff));
-   add(win,x+xx,y,z-d/2-.04);
-  }
- }
-}
-function road(x,z,w,d){
- const r=new THREE.Mesh(new THREE.PlaneGeometry(w,d),roadMat);
- r.rotation.x=-Math.PI/2;
- add(r,x,.025,z);
- for(let i=-w/2+3;i<w/2;i+=7){
-  const line=new THREE.Mesh(new THREE.PlaneGeometry(3,.16),white);
-  line.rotation.x=-Math.PI/2;
-  add(line,x+i,.04,z);
- }
-}
-road(0,0,150,9);
-road(0,-36,9,100);
-road(0,36,9,100);
+function makeTree(x,z,s=1){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3*s,.42*s,2.5*s,10),material(0x754426));trunk.position.y=1.25*s;g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8*s,18,14),material(0x319b50));crown.position.y=3.25*s;g.add(crown);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);}
+function makeHouse(x,z,color){const g=new THREE.Group();const walls=new THREE.Mesh(new THREE.BoxGeometry(8,5,7),material(color));walls.position.y=2.5;g.add(walls);const roof=new THREE.Mesh(new THREE.ConeGeometry(6.3,2.6,4),material(0x9b3828));roof.rotation.y=Math.PI/4;roof.position.y=6.1;g.add(roof);const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.7,.15),material(0x603c27));door.position.set(0,1.35,3.58);g.add(door);for(const wx of [-2.3,2.3]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,.12),new THREE.MeshStandardMaterial({color:0x9de5ff,metalness:.15,roughness:.2}));win.position.set(wx,3.1,3.58);g.add(win);}g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);}
+[[-20,-12,0xffb66d],[20,-12,0xffdf83],[-20,-35,0xf28f91],[20,-35,0x83c9e8],[-20,-58,0xd4a5ed],[20,-58,0x9bd49a],[-20,-81,0xffcc91],[20,-81,0xf4a6bd]].forEach(v=>makeHouse(...v));
+for(let z=-105;z<35;z+=18){makeTree(-13,z,.9);makeTree(13,z,.9);}
 
-for(let i=0;i<18;i++){
- const side=i%2===0?-1:1;
- tree(side*(13+(i%3)*5),-65+i*7,.8+(i%3)*.2);
-}
-building(-23,-15,12,12,12,0xffbd70);
-building(-39,-18,10,10,17,0xf28b78);
-building(25,-17,12,12,15,0x91b8ed);
-building(41,-18,10,10,10,0xf5d17b);
-building(-25,18,13,12,13,0xa6d7bd);
-building(27,19,12,12,18,0xc4a5e8);
+// Campo de futebol à esquerda.
+const field=new THREE.Mesh(new THREE.PlaneGeometry(48,32),material(0x278b42));field.rotation.x=-Math.PI/2;field.position.set(-48,.035,-35);scene.add(field);
+const fieldLineMat=material(0xffffff);
+function fieldMark(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),fieldLineMat);addMesh(m,x,.075,z);}
+fieldMark(-48,-19,48,.16);fieldMark(-48,-51,48,.16);fieldMark(-72,-35,.16,32);fieldMark(-24,-35,.16,32);fieldMark(-48,-35,.16,32);
+const centerRing=new THREE.Mesh(new THREE.RingGeometry(4.7,4.85,40),new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide}));centerRing.rotation.x=-Math.PI/2;centerRing.position.set(-48,.09,-35);scene.add(centerRing);
+function goal(x,z){const g=new THREE.Group();const m=fieldLineMat;for(const px of [-3,3]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3,10),m);p.position.set(px,1.5,0);g.add(p);}const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,6,10),m);bar.rotation.z=Math.PI/2;bar.position.y=3;g.add(bar);g.position.set(x,0,z);scene.add(g);}
+goal(-48,-19);goal(-48,-51);
 
-// Parque
-const park=new THREE.Mesh(new THREE.CircleGeometry(19,48),mat(0x70d66e));
-park.rotation.x=-Math.PI/2;
-add(park,-48,0,42);
-for(let i=0;i<12;i++){
- const a=i*Math.PI/6;
- tree(-48+Math.cos(a)*15,42+Math.sin(a)*15,.8);
-}
+// Praça e lago.
+const plaza=new THREE.Mesh(new THREE.PlaneGeometry(42,38),material(0x91b96a));plaza.rotation.x=-Math.PI/2;plaza.position.set(37,.025,-35);scene.add(plaza);
+const lake=new THREE.Mesh(new THREE.CircleGeometry(7,40),new THREE.MeshStandardMaterial({color:0x36bce8,metalness:.2,roughness:.25}));lake.rotation.x=-Math.PI/2;lake.position.set(37,.07,-35);scene.add(lake);
+const fountain=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.2,.55,28),material(0xd7d7d7));addMesh(fountain,37,.32,-35);
+for(let i=0;i<4;i++){const a=i*Math.PI/2;const bench=new THREE.Mesh(new THREE.BoxGeometry(3,.35,.75),material(0x754426));bench.position.set(37+Math.cos(a)*12,.48,-35+Math.sin(a)*12);bench.rotation.y=-a;scene.add(bench);}
+for(const [x,z] of [[23,-22],[51,-22],[23,-48],[51,-48]])makeTree(x,z,.85);
 
-// Estádio
-const stadiumBase=new THREE.Mesh(new THREE.CylinderGeometry(19,21,3,32),mat(0xe7e7e7));
-add(stadiumBase,48,1.5,48);
-const field=new THREE.Mesh(new THREE.CircleGeometry(15,32),mat(0x248b43));
-field.rotation.x=-Math.PI/2;
-add(field,48,3.05,48);
-const fieldLine=new THREE.Mesh(new THREE.RingGeometry(4.8,5,32),white);
-fieldLine.rotation.x=-Math.PI/2;
-add(fieldLine,48,3.08,48);
-const goalMat=mat(0xffffff);
-function goal(x,z){
- const bar=new THREE.Mesh(new THREE.BoxGeometry(5,.18,.18),goalMat);
- add(bar,x,4,z);
- for(const dx of [-2.5,2.5]){
-  const post=new THREE.Mesh(new THREE.BoxGeometry(.18,2.5,.18),goalMat);
-  add(post,x+dx,2.75,z);
- }
-}
-goal(48,34);goal(48,62);
-
-// Jogador
-let player = new THREE.Group();
-let mixer = null;
-let actions = {};
-let activeAction = null;
-let playerReady = false;
-
-scene.add(player);
-
+// Gabriel: o arquivo GLB deve ficar na mesma pasta deste index.html.
+let player = new THREE.Group(); scene.add(player);
+let mixer = null; let playerReady = false;
 const loader = new GLTFLoader();
-
-loader.load(
-  "./cartoon-boy-character.glb",
-
-  function(gltf) {
-    const model = gltf.scene;
-
-    model.updateMatrixWorld(true);
-
-    const box = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3();
-    box.getSize(size);
-
-    const alturaDesejada = 2.5;
-    const escala = alturaDesejada / Math.max(size.y, 0.001);
-
-    model.scale.setScalar(escala);
-    model.updateMatrixWorld(true);
-
-    const novaCaixa = new THREE.Box3().setFromObject(model);
-    const centro = new THREE.Vector3();
-
-    novaCaixa.getCenter(centro);
-
-    model.position.x -= centro.x;
-    model.position.z -= centro.z;
-    model.position.y -= novaCaixa.min.y;
-
-    model.traverse(function(objeto) {
-      if (objeto.isMesh) {
-        objeto.castShadow = true;
-        objeto.receiveShadow = true;
-      }
-    });
-
-    scene.remove(player);
-
-    player = new THREE.Group();
-    player.add(model);
-    player.position.set(0, 0, 0);
-
-    scene.add(player);
-
-    if (gltf.animations.length > 0) {
-      mixer = new THREE.AnimationMixer(model);
-    }
-
-    playerReady = true;
-
-    document.querySelector("#loading").style.display = "none";
-
-    console.log("Gabriel 3D carregado!");
-  },
-
-  undefined,
-
-  function(error) {
-    console.error("Erro ao carregar Gabriel:", error);
-
-    document.querySelector("#loading p").textContent =
-      "Erro ao carregar o personagem 3D. Confira o arquivo GLB.";
-
-    document.querySelector("#loading").style.display = "flex";
-  }
-);
-// Moedas
-const coins=[];
-const gold=new THREE.MeshStandardMaterial({color:0xffd329,metalness:.7,roughness:.22,emissive:0x664000});
-for(let i=0;i<18;i++){
- const coin=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,10,20),gold);
- const a=i*2.4;
- coin.position.set(Math.cos(a)*(12+(i%4)*7),1.5,Math.sin(a)*(15+(i%5)*8));
- add(coin,coin.position.x,coin.position.y,coin.position.z);
- coins.push(coin);
-}
-
-// Bola
-const ball=new THREE.Mesh(new THREE.SphereGeometry(.65,24,18),mat(0xffffff,.35));
-add(ball,3,.65,4);
-const ballMark=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),mat(0x222222));
-ballMark.position.set(3,.65,3.42);
-add(ballMark,3,.65,3.42);
-
-let coinsCount=0;
-let moveX=0,moveY=0;
-let running=false,velocityY=0,onGround=true;
-let yaw=0;
-const clock=new THREE.Clock();
-const joystick=document.querySelector("#stick");
-const knob=document.querySelector("#knob");
-let pointer=null;
-
-joystick.addEventListener("pointerdown",e=>{
- pointer=e.pointerId;joystick.setPointerCapture(pointer);moveStick(e);
-});
-joystick.addEventListener("pointermove",e=>{if(pointer===e.pointerId)moveStick(e);});
-function moveStick(e){
- const r=joystick.getBoundingClientRect();
- let dx=e.clientX-(r.left+r.width/2);
- let dy=e.clientY-(r.top+r.height/2);
- const len=Math.min(42,Math.hypot(dx,dy));
- const angle=Math.atan2(dy,dx);
- dx=Math.cos(angle)*len;dy=Math.sin(angle)*len;
- knob.style.transform=`translate(${dx}px,${dy}px)`;
- moveX=dx/42;moveY=dy/42;
-}
-function resetStick(){
- pointer=null;moveX=0;moveY=0;knob.style.transform="translate(0,0)";
-}
-joystick.addEventListener("pointerup",resetStick);
-joystick.addEventListener("pointercancel",resetStick);
-document.querySelector("#run").addEventListener("pointerdown",()=>running=true);
-document.querySelector("#run").addEventListener("pointerup",()=>running=false);
-document.querySelector("#run").addEventListener("pointercancel",()=>running=false);
-document.querySelector("#jump").addEventListener("click",()=>{
- if(onGround){velocityY=9;onGround=false;}
-});
-document.querySelector("#kick").addEventListener("click",()=>{
- const direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
- ball.position.x=player.position.x+direction.x*2;
- ball.position.z=player.position.z+direction.z*2;
- ball.userData.vx=direction.x*13;
- ball.userData.vz=direction.z*13;
+loader.load('./cartoon-boy-character.glb', gltf=>{
+  const model=gltf.scene; model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model); const size=new THREE.Vector3(); bounds.getSize(size);
+  const scale=2.5/Math.max(size.y,.001); model.scale.setScalar(scale); model.updateMatrixWorld(true);
+  const scaledBounds=new THREE.Box3().setFromObject(model); const center=new THREE.Vector3(); scaledBounds.getCenter(center);
+  model.position.x-=center.x; model.position.z-=center.z; model.position.y-=scaledBounds.min.y;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  player.add(model);
+  if(gltf.animations.length){mixer=new THREE.AnimationMixer(model);const clip=gltf.animations[0];mixer.clipAction(clip).play();}
+  playerReady=true; document.querySelector('#loading').style.display='none';
+},undefined,error=>{
+  console.error('Falha ao carregar GLB:',error);
+  document.querySelector('#loadingText').textContent='Não foi possível carregar cartoon-boy-character.glb. Confira se o arquivo está na mesma pasta do index.html.';
 });
 
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- if(mixer)mixer.update(dt);
+// Moedas colecionáveis.
+const coins=[];const gold=new THREE.MeshStandardMaterial({color:0xffd329,metalness:.65,roughness:.25,emissive:0x553300});
+for(let i=0;i<18;i++){const c=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,10,20),gold);const a=i*2.4;c.position.set(Math.cos(a)*(12+(i%4)*7),1.5,Math.sin(a)*(15+(i%5)*8));c.castShadow=true;scene.add(c);coins.push(c);}
+// Bola de futebol.
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.62,24,18),material(0xffffff,.38));addMesh(ball,3,.62,4);
+const ballPatch=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),material(0x222222));ballPatch.position.set(3,.62,3.43);scene.add(ballPatch);
 
- if(player){
-  const speed=running?11:6;
+let coinsCount=0, moveX=0, moveY=0, running=false, velocityY=0, onGround=true, yaw=0;
+const clock=new THREE.Clock();const joystick=document.querySelector('#stick');const knob=document.querySelector('#knob');let activePointer=null;
+function updateStick(e){const r=joystick.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const len=Math.min(42,Math.hypot(dx,dy));const angle=Math.atan2(dy,dx);dx=Math.cos(angle)*len;dy=Math.sin(angle)*len;knob.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/42;moveY=dy/42;}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();activePointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateStick(e);});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===activePointer)updateStick(e);});
+function resetStick(){activePointer=null;moveX=0;moveY=0;knob.style.transform='translate(0,0)';}
+joystick.addEventListener('pointerup',resetStick);joystick.addEventListener('pointercancel',resetStick);joystick.addEventListener('lostpointercapture',resetStick);
+const runButton=document.querySelector('#run');runButton.addEventListener('pointerdown',e=>{e.preventDefault();running=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>runButton.addEventListener(ev,()=>running=false));
+document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){velocityY=9;onGround=false;}});
+document.querySelector('#kick').addEventListener('pointerdown',e=>{e.preventDefault();const d=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));ball.position.set(player.position.x+d.x*2,.62,player.position.z+d.z*2);ball.userData.vx=d.x*13;ball.userData.vz=d.z*13;});
+
+const tempTarget=new THREE.Vector3();const tempCoinPosition=new THREE.Vector3();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(mixer)mixer.update(dt);
+  // Movimento relativo à direção da câmera, com velocidade normalizada.
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const direction=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));
-  if(direction.length()>1)direction.normalize();
-  if (Math.abs(moveX) > 0.08 || Math.abs(moveY) > 0.08) {
-  const movimento = new THREE.Vector3(
-    moveX,
-    0,
-    moveY
-  );
-
-  movimento.normalize();
-
-  const velocidade = running ? 11 : 6;
-
-  player.position.x += movimento.x * velocidade * dt;
-  player.position.z += movimento.z * velocidade * dt;
-
-  yaw = Math.atan2(-movimento.x, -movimento.z);
-  player.rotation.y = yaw;
+  if(direction.lengthSq()>.01){direction.normalize();const speed=running?10:5.5;player.position.addScaledVector(direction,speed*dt);yaw=Math.atan2(-direction.x,-direction.z);player.rotation.y=yaw;}
+  velocityY-=22*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true;}
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-120,120);player.position.z=THREE.MathUtils.clamp(player.position.z,-130,100);
+  // Câmera acompanha por trás do personagem.
+  tempTarget.set(player.position.x+Math.sin(yaw)*9,player.position.y+5.2,player.position.z+Math.cos(yaw)*9);
+  camera.position.lerp(tempTarget,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.35,player.position.z);
+  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2.2;c.position.y=1.5+Math.sin(clock.elapsedTime*2+i)*.12;tempCoinPosition.set(player.position.x,1.4,player.position.z);if(c.position.distanceTo(tempCoinPosition)<2){scene.remove(c);coins.splice(i,1);coinsCount++;document.querySelector('#coins').textContent=coinsCount;document.querySelector('#mission').textContent=coinsCount>=10?'Missão concluída! Você encontrou 10 moedas!':'Continue! Encontre mais moedas pelo mundo.';}}
+  if(ball.userData.vx){ball.position.x+=ball.userData.vx*dt;ball.position.z+=ball.userData.vz*dt;ball.userData.vx*=Math.pow(.96,dt*60);ball.userData.vz*=Math.pow(.96,dt*60);ball.rotation.x+=dt*4;if(Math.hypot(ball.userData.vx,ball.userData.vz)<.3){ball.userData.vx=0;ball.userData.vz=0;}}
+  ballPatch.position.set(ball.position.x,ball.position.y,ball.position.z-.57);
+  renderer.render(scene,camera);
 }
-   player.position.addScaledVector(direction,speed*dt);
-   yaw=Math.atan2(-direction.x,-direction.z);
-   player.rotation.y=yaw;
-  }
-  velocityY-=22*dt;
-  player.position.y+=velocityY*dt;
-  if(player.position.y<0){player.position.y=0;velocityY=0;onGround=true;}
-  player.position.x=THREE.MathUtils.clamp(player.position.x,-85,85);
-  player.position.z=THREE.MathUtils.clamp(player.position.z,-85,85);
-
-  const target=new THREE.Vector3(
-   player.position.x+Math.sin(yaw)*10,
-   player.position.y+6,
-   player.position.z+Math.cos(yaw)*10
-  );
-  camera.position.lerp(target,1-Math.pow(.001,dt));
-  camera.lookAt(player.position.x,player.position.y+1.5,player.position.z);
-
-  for(let i=coins.length-1;i>=0;i--){
-   const c=coins[i];c.rotation.y+=dt*2;
-   if(c.position.distanceTo(new THREE.Vector3(player.position.x,1.5,player.position.z))<2){
-    scene.remove(c);coins.splice(i,1);coinsCount++;
-    document.querySelector("#coins").textContent=coinsCount;
-    document.querySelector("#mission").textContent=
-     coinsCount>=10?"Missão concluída! Você encontrou 10 moedas!":"Continue! Encontre mais moedas pelo mundo.";
-   }
-  }
- }
- if(ball.userData.vx){
-  ball.position.x+=ball.userData.vx*dt;
-  ball.position.z+=ball.userData.vz*dt;
-  ball.userData.vx*=.97;ball.userData.vz*=.97;
-  ball.rotation.x+=dt*4;
-  if(Math.hypot(ball.userData.vx,ball.userData.vz)<.3){
-   ball.userData.vx=0;ball.userData.vz=0;
-  }
- }
- renderer.render(scene,camera);
-}
-camera.position.set(0,7,12);
-animate();
-
-addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
+camera.position.set(0,5.2,9);camera.lookAt(0,1.35,0);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));});
 </script>
 </body>
 </html>
