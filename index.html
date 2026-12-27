@@ -4,208 +4,329 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>As Aventuras de Gabriel</title>
+<title>As Aventuras de Gabriel - PRO</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#75c9ff;font-family:Arial;color:white}
-#game{position:fixed;inset:0}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#168bd8aa,#071b46dd);z-index:5;text-align:center}
-h1{font-size:32px;text-shadow:2px 3px 5px #000}
-button{border:0;border-radius:16px;padding:15px 25px;background:#ffcf00;color:#171717;font-weight:bold;font-size:20px}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:none;justify-content:space-between;font-weight:bold;text-shadow:2px 2px 3px #000}
-#controls{position:fixed;bottom:18px;left:0;right:0;display:none;justify-content:space-around}
-#controls button{width:65px;height:60px;padding:5px;background:#ffffffcc}
-#message{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#071b46cc;z-index:6}
+body{margin:0;overflow:hidden;background:#8bd7ff;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}
+#loading{position:fixed;inset:0;background:#10243b;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20;text-align:center}
+#loading h1{color:#ffe36a;font-size:27px}
+#loading p{padding:12px}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;color:white;font-weight:bold;text-shadow:0 2px 5px #172b40}
+.panel{background:#173b58cc;padding:10px 14px;border-radius:14px;border:2px solid #ffffff55}
+#mission{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#173b58dd;color:white;padding:9px 15px;border-radius:14px;text-align:center;font-size:13px;max-width:85%;pointer-events:none}
+#controls{position:fixed;bottom:22px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end}
+#stick{width:116px;height:116px;border-radius:50%;background:#ffffff55;border:3px solid #fff9;position:relative;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#fff;border:3px solid #3988c5;box-shadow:0 3px 8px #0005}
+.actions{display:flex;gap:10px;align-items:end}
+.action{width:66px;height:66px;border:3px solid white;border-radius:50%;background:#ffb52f;color:#49300b;font-size:12px;font-weight:bold;box-shadow:0 4px 8px #0005}
+.action.blue{background:#54c5f5;color:#07304a}
+#hint{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);color:white;background:#173b58bb;padding:7px 12px;border-radius:12px;font-size:12px;white-space:nowrap}
 </style>
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
 </head>
 <body>
-<div id="game"></div>
-<div id="menu">
-<h1>🏆 AS AVENTURAS DE GABRIEL</h1>
-<p>Corra, pule e pegue moedas!</p>
-<button id="play">JOGAR!</button>
+<div id="loading">
+<h1>AS AVENTURAS DE GABRIEL</h1>
+<p>Preparando o mundo de aventura...</p>
 </div>
-<div id="hud"><span id="score">⭐ 0</span><span id="coins">🪙 0</span></div>
+
+<div id="hud">
+ <div class="panel">⭐ <span id="coins">0</span></div>
+ <div class="panel">🌎 MUNDO ABERTO</div>
+</div>
+<div id="mission">Missão: explore o mundo e encontre as moedas!</div>
+<div id="hint">Use o controle para movimentar Gabriel</div>
+
 <div id="controls">
-<button id="left">◀</button>
-<button id="jump">⬆</button>
-<button id="right">▶</button>
+ <div id="stick"><div id="knob"></div></div>
+ <div class="actions">
+  <button class="action blue" id="jump">PULAR</button>
+  <button class="action" id="run">CORRER</button>
+  <button class="action" id="kick">CHUTAR</button>
+ </div>
 </div>
-<div id="message">
-<h1>Fim de jogo!</h1>
-<button id="again">JOGAR NOVAMENTE</button>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
-(function(){
-const container=document.getElementById("game");
+
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x79caff);
-scene.fog=new THREE.Fog(0x79caff,25,100);
+scene.background=new THREE.Color(0x83d4ff);
+scene.fog=new THREE.Fog(0x83d4ff,65,190);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
-camera.position.set(0,5.5,10);
-camera.lookAt(0,1,0);
-
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
-container.appendChild(renderer.domElement);
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x567080,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.5);
-sun.position.set(-5,12,8);
+scene.add(new THREE.HemisphereLight(0xffffff,0x547b48,2));
+const sun=new THREE.DirectionalLight(0xfff1d2,2.5);
+sun.position.set(-35,60,30);
 sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
 scene.add(sun);
 
-function material(color){return new THREE.MeshStandardMaterial({color,roughness:.8})}
-function box(w,h,d,color,x,y,z){
-const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));
-m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const grass=mat(0x55b95c);
+const roadMat=mat(0x444b55);
+const white=mat(0xffffff);
+const trunk=mat(0x80502d);
+const leaves=mat(0x269c55);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),grass);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+function add(mesh,x,y,z){
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return mesh;
 }
-function ball(r,color,x,y,z){
-const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material(color));
-m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;
+function tree(x,z,size=1){
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(.22*size,.35*size,2*size,10),trunk);
+ add(t,x,size,z);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25*size,16,12),leaves);
+ add(crown,x,2.4*size,z);
+ const crown2=new THREE.Mesh(new THREE.SphereGeometry(.8*size,14,10),mat(0x39b966));
+ add(crown2,x+.55*size,2.8*size,z+.1*size);
+}
+function building(x,z,w,d,h,color){
+ const wall=mat(color);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);
+ add(body,x,h/2,z);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,.9,4),mat(0xd66e43));
+ roof.rotation.y=Math.PI/4;
+ add(roof,x,h+.4,z);
+ for(let y=1.3;y<h-0.5;y+=1.7){
+  for(let xx=-w/2+.65;xx<w/2-.3;xx+=1.25){
+   const win=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.06),mat(0x9de5ff));
+   add(win,x+xx,y,z-d/2-.04);
+  }
+ }
+}
+function road(x,z,w,d){
+ const r=new THREE.Mesh(new THREE.PlaneGeometry(w,d),roadMat);
+ r.rotation.x=-Math.PI/2;
+ add(r,x,.025,z);
+ for(let i=-w/2+3;i<w/2;i+=7){
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(3,.16),white);
+  line.rotation.x=-Math.PI/2;
+  add(line,x+i,.04,z);
+ }
+}
+road(0,0,150,9);
+road(0,-36,9,100);
+road(0,36,9,100);
+
+for(let i=0;i<18;i++){
+ const side=i%2===0?-1:1;
+ tree(side*(13+(i%3)*5),-65+i*7,.8+(i%3)*.2);
+}
+building(-23,-15,12,12,12,0xffbd70);
+building(-39,-18,10,10,17,0xf28b78);
+building(25,-17,12,12,15,0x91b8ed);
+building(41,-18,10,10,10,0xf5d17b);
+building(-25,18,13,12,13,0xa6d7bd);
+building(27,19,12,12,18,0xc4a5e8);
+
+// Parque
+const park=new THREE.Mesh(new THREE.CircleGeometry(19,48),mat(0x70d66e));
+park.rotation.x=-Math.PI/2;
+add(park,-48,0,42);
+for(let i=0;i<12;i++){
+ const a=i*Math.PI/6;
+ tree(-48+Math.cos(a)*15,42+Math.sin(a)*15,.8);
 }
 
-// Chão e pista
-box(200,.2,200,0x48a94c,0,-.2,-35);
-box(8,.15,180,0x333943,0,-.05,-35);
-for(let x of [-1.35,1.35]){
-for(let z=5;z>-100;z-=7)box(.07,.025,3,0xffffff,x,.04,z);
+// Estádio
+const stadiumBase=new THREE.Mesh(new THREE.CylinderGeometry(19,21,3,32),mat(0xe7e7e7));
+add(stadiumBase,48,1.5,48);
+const field=new THREE.Mesh(new THREE.CircleGeometry(15,32),mat(0x248b43));
+field.rotation.x=-Math.PI/2;
+add(field,48,3.05,48);
+const fieldLine=new THREE.Mesh(new THREE.RingGeometry(4.8,5,32),white);
+fieldLine.rotation.x=-Math.PI/2;
+add(fieldLine,48,3.08,48);
+const goalMat=mat(0xffffff);
+function goal(x,z){
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(5,.18,.18),goalMat);
+ add(bar,x,4,z);
+ for(const dx of [-2.5,2.5]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.18,2.5,.18),goalMat);
+  add(post,x+dx,2.75,z);
+ }
 }
+goal(48,34);goal(48,62);
 
-// Cenário
-for(let z=-10;z>-100;z-=12){
-for(let side of [-1,1]){
-const x=side*(6+Math.random()*3);
-const h=3+Math.random()*4;
-box(3,h,3,[0xffd166,0xff8c69,0x91c9ed,0xf3d6a1][Math.floor(Math.random()*4)],x,h/2,z);
-const trunk=box(.35,1,.35,0x70452a,x, .5,z-4);
-const leaves=ball(1.4,0x168b42,x,2,z-4);
-}
-}
+// Jogador
+let player=null, mixer=null, actions={},activeAction=null;
+const loader=new GLTFLoader();
+let playerReady=false;
+const fallback=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(0x222b54));
+fallback.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.43,20,16),mat(0xf0bd91));
+head.position.y=1.1;fallback.add(head);
+scene.add(fallback);
+player=fallback;
 
-// Nuvens
-for(let i=0;i<14;i++){
-const c=new THREE.Group();
-for(let j=0;j<4;j++){
-const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));
-m.position.set(j*.8,Math.random()*.4,0);c.add(m);
-}
-c.position.set((Math.random()-.5)*35,9+Math.random()*8,-Math.random()*90);
-scene.add(c);
-}
-
-// Gabriel estilizado
-const player=new THREE.Group();
-scene.add(player);
-const red=material(0xc90024),black=material(0x171717),skin=material(0xf0bd91);
-const shirt=new THREE.Mesh(new THREE.BoxGeometry(.75,.9,.4),red);
-shirt.position.y=1.35;player.add(shirt);
-const shorts=new THREE.Mesh(new THREE.BoxGeometry(.65,.35,.4),black);
-shorts.position.y=.72;player.add(shorts);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),skin);
-head.position.y=2.12;player.add(head);
-const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),material(0x8a5936));
-hair.scale.set(1, .48,1);hair.position.set(0,2.34,0);player.add(hair);
-for(let s of [-1,1]){
-const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.65,.25),skin);
-leg.position.set(s*.19,.25,0);player.add(leg);
-const shoe=new THREE.Mesh(new THREE.BoxGeometry(.27,.13,.4),material(0xffd500));
-shoe.position.set(s*.19,-.1,.08);player.add(shoe);
-const arm=new THREE.Mesh(new THREE.BoxGeometry(.2,.65,.22),red);
-arm.position.set(s*.48,1.38,0);arm.rotation.z=s*.15;player.add(arm);
-}
-player.position.set(0,0,3);
-
-// Objetos
-let objects=[];
-function spawn(){
-const lane=[-2.2,0,2.2][Math.floor(Math.random()*3)];
-const coin=Math.random()>.42;
-let obj;
-if(coin){
-obj=new THREE.Mesh(new THREE.TorusGeometry(.35,.12,8,16),material(0xffd000));
-obj.position.set(lane,1,-65);
-}else{
-obj=new THREE.Mesh(new THREE.BoxGeometry(1,1.3,.8),material(0xe84135));
-obj.position.set(lane,.65,-65);
-}
-scene.add(obj);objects.push({mesh:obj,coin});
-}
-let lane=1,jumping=false,velocity=0,score=0,coins=0,speed=.35,active=false;
-let spawnTimer=0;
-function moveLane(n){if(active)lane=Math.max(0,Math.min(2,lane+n))}
-function jump(){if(active&&!jumping){jumping=true;velocity=.22}}
-document.getElementById("left").onclick=()=>moveLane(-1);
-document.getElementById("right").onclick=()=>moveLane(1);
-document.getElementById("jump").onclick=jump;
-document.addEventListener("keydown",e=>{
-if(e.key==="ArrowLeft")moveLane(-1);
-if(e.key==="ArrowRight")moveLane(1);
-if(e.key==="ArrowUp"||e.key===" ")jump();
+loader.load("./cartoon-boy-character.glb",g=>{
+ scene.remove(fallback);
+ player=g.scene;
+ player.scale.setScalar(1);
+ player.position.set(0,0,0);
+ scene.add(player);
+ player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ if(g.animations.length){
+  mixer=new THREE.AnimationMixer(player);
+  g.animations.forEach((clip,i)=>{
+   actions[clip.name.toLowerCase()]=mixer.clipAction(clip);
+  });
+ }
+ playerReady=true;
+ document.querySelector("#loading").style.display="none";
+},undefined,error=>{
+ console.error(error);
+ document.querySelector("#loading p").textContent=
+ "Não foi possível carregar o modelo 3D. Confira se cartoon-boy-character.glb está na pasta principal.";
+ document.querySelector("#loading").style.display="flex";
 });
-let touchX=0;
-renderer.domElement.addEventListener("touchstart",e=>{touchX=e.touches[0].clientX});
-renderer.domElement.addEventListener("touchend",e=>{
-const dx=e.changedTouches[0].clientX-touchX;
-if(Math.abs(dx)>35)moveLane(dx>0?1:-1);else jump();
-});
 
-function start(){
-score=0;coins=0;lane=1;speed=.35;
-objects.forEach(o=>scene.remove(o.mesh));objects=[];
-player.position.set(0,0,3);
-active=true;
-document.getElementById("menu").style.display="none";
-document.getElementById("message").style.display="none";
-document.getElementById("hud").style.display="flex";
-document.getElementById("controls").style.display="flex";
+// Moedas
+const coins=[];
+const gold=new THREE.MeshStandardMaterial({color:0xffd329,metalness:.7,roughness:.22,emissive:0x664000});
+for(let i=0;i<18;i++){
+ const coin=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,10,20),gold);
+ const a=i*2.4;
+ coin.position.set(Math.cos(a)*(12+(i%4)*7),1.5,Math.sin(a)*(15+(i%5)*8));
+ add(coin,coin.position.x,coin.position.y,coin.position.z);
+ coins.push(coin);
 }
-document.getElementById("play").onclick=start;
-document.getElementById("again").onclick=start;
+
+// Bola
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.65,24,18),mat(0xffffff,.35));
+add(ball,3,.65,4);
+const ballMark=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),mat(0x222222));
+ballMark.position.set(3,.65,3.42);
+add(ballMark,3,.65,3.42);
+
+let coinsCount=0;
+let moveX=0,moveY=0;
+let running=false,velocityY=0,onGround=true;
+let yaw=0;
+const clock=new THREE.Clock();
+const joystick=document.querySelector("#stick");
+const knob=document.querySelector("#knob");
+let pointer=null;
+
+joystick.addEventListener("pointerdown",e=>{
+ pointer=e.pointerId;joystick.setPointerCapture(pointer);moveStick(e);
+});
+joystick.addEventListener("pointermove",e=>{if(pointer===e.pointerId)moveStick(e);});
+function moveStick(e){
+ const r=joystick.getBoundingClientRect();
+ let dx=e.clientX-(r.left+r.width/2);
+ let dy=e.clientY-(r.top+r.height/2);
+ const len=Math.min(42,Math.hypot(dx,dy));
+ const angle=Math.atan2(dy,dx);
+ dx=Math.cos(angle)*len;dy=Math.sin(angle)*len;
+ knob.style.transform=`translate(${dx}px,${dy}px)`;
+ moveX=dx/42;moveY=dy/42;
+}
+function resetStick(){
+ pointer=null;moveX=0;moveY=0;knob.style.transform="translate(0,0)";
+}
+joystick.addEventListener("pointerup",resetStick);
+joystick.addEventListener("pointercancel",resetStick);
+document.querySelector("#run").addEventListener("pointerdown",()=>running=true);
+document.querySelector("#run").addEventListener("pointerup",()=>running=false);
+document.querySelector("#run").addEventListener("pointercancel",()=>running=false);
+document.querySelector("#jump").addEventListener("click",()=>{
+ if(onGround){velocityY=9;onGround=false;}
+});
+document.querySelector("#kick").addEventListener("click",()=>{
+ const direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ ball.position.x=player.position.x+direction.x*2;
+ ball.position.z=player.position.z+direction.z*2;
+ ball.userData.vx=direction.x*13;
+ ball.userData.vz=direction.z*13;
+});
 
 function animate(){
-requestAnimationFrame(animate);
-if(active){
-score++;
-document.getElementById("score").textContent="⭐ "+Math.floor(score/10);
-document.getElementById("coins").textContent="🪙 "+coins;
-player.position.x+=( [-2.2,0,2.2][lane]-player.position.x)*.18;
-if(jumping){
-player.position.y+=velocity;velocity-=.012;
-if(player.position.y<=0){player.position.y=0;jumping=false}
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(mixer)mixer.update(dt);
+
+ if(player){
+  const speed=running?11:6;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const direction=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));
+  if(direction.length()>1)direction.normalize();
+  if(direction.length()>.05){
+   player.position.addScaledVector(direction,speed*dt);
+   yaw=Math.atan2(-direction.x,-direction.z);
+   player.rotation.y=yaw;
+  }
+  velocityY-=22*dt;
+  player.position.y+=velocityY*dt;
+  if(player.position.y<0){player.position.y=0;velocityY=0;onGround=true;}
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-85,85);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-85,85);
+
+  const target=new THREE.Vector3(
+   player.position.x+Math.sin(yaw)*10,
+   player.position.y+6,
+   player.position.z+Math.cos(yaw)*10
+  );
+  camera.position.lerp(target,1-Math.pow(.001,dt));
+  camera.lookAt(player.position.x,player.position.y+1.5,player.position.z);
+
+  for(let i=coins.length-1;i>=0;i--){
+   const c=coins[i];c.rotation.y+=dt*2;
+   if(c.position.distanceTo(new THREE.Vector3(player.position.x,1.5,player.position.z))<2){
+    scene.remove(c);coins.splice(i,1);coinsCount++;
+    document.querySelector("#coins").textContent=coinsCount;
+    document.querySelector("#mission").textContent=
+     coinsCount>=10?"Missão concluída! Você encontrou 10 moedas!":"Continue! Encontre mais moedas pelo mundo.";
+   }
+  }
+ }
+ if(ball.userData.vx){
+  ball.position.x+=ball.userData.vx*dt;
+  ball.position.z+=ball.userData.vz*dt;
+  ball.userData.vx*=.97;ball.userData.vz*=.97;
+  ball.rotation.x+=dt*4;
+  if(Math.hypot(ball.userData.vx,ball.userData.vz)<.3){
+   ball.userData.vx=0;ball.userData.vz=0;
+  }
+ }
+ renderer.render(scene,camera);
 }
-spawnTimer++;
-if(spawnTimer>65){spawn();spawnTimer=0}
-for(let i=objects.length-1;i>=0;i--){
-const o=objects[i];o.mesh.position.z+=speed;
-if(o.coin)o.mesh.rotation.y+=.08;
-const dx=Math.abs(o.mesh.position.x-player.position.x);
-const dz=Math.abs(o.mesh.position.z-player.position.z);
-if(dx<.75&&dz<.8){
-if(o.coin){coins++;scene.remove(o.mesh);objects.splice(i,1);continue}
-if(player.position.y<.65){
-active=false;
-document.getElementById("message").style.display="flex";
-document.getElementById("controls").style.display="none";
-}
-}
-if(o.mesh.position.z>12){scene.remove(o.mesh);objects.splice(i,1)}
-}
-}
-renderer.render(scene,camera);
-}
+camera.position.set(0,7,12);
 animate();
 
 addEventListener("resize",()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
-})();
 </script>
 </body>
 </html>
