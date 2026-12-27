@@ -15,7 +15,22 @@ canvas{display:block}
 #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;color:white;font-weight:bold;text-shadow:0 2px 5px #172b40}
 .panel{background:#173b58cc;padding:10px 14px;border-radius:14px;border:2px solid #ffffff55}
 #mission{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#173b58dd;color:white;padding:9px 15px;border-radius:14px;text-align:center;font-size:13px;max-width:85%;pointer-events:none}
-#controls{position:fixed;bottom:22px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end}
+#controls{
+ position:fixed;
+ z-index:30;
+ bottom:22px;
+ left:18px;
+ right:18px;
+ display:flex;
+ justify-content:space-between;
+ align-items:end;
+ pointer-events:auto;
+}
+
+#stick,.action{
+ pointer-events:auto;
+ touch-action:none;
+}
 #stick{width:116px;height:116px;border-radius:50%;background:#ffffff55;border:3px solid #fff9;position:relative;touch-action:none}
 #knob{position:absolute;width:48px;height:48px;left:31px;top:31px;border-radius:50%;background:#fff;border:3px solid #3988c5;box-shadow:0 3px 8px #0005}
 .actions{display:flex;gap:10px;align-items:end}
