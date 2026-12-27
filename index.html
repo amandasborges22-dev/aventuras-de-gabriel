@@ -175,39 +175,80 @@ function goal(x,z){
 goal(48,34);goal(48,62);
 
 // Jogador
-let player=null, mixer=null, actions={},activeAction=null;
-const loader=new GLTFLoader();
-let playerReady=false;
-const fallback=new THREE.Group();
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(0x222b54));
-fallback.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.43,20,16),mat(0xf0bd91));
-head.position.y=1.1;fallback.add(head);
-scene.add(fallback);
-player=fallback;
+let player = new THREE.Group();
+let mixer = null;
+let actions = {};
+let activeAction = null;
+let playerReady = false;
 
-loader.load("./cartoon-boy-character.glb",g=>{
- scene.remove(fallback);
- player=g.scene;
- player.scale.setScalar(1);
- player.position.set(0,0,0);
- scene.add(player);
- player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- if(g.animations.length){
-  mixer=new THREE.AnimationMixer(player);
-  g.animations.forEach((clip,i)=>{
-   actions[clip.name.toLowerCase()]=mixer.clipAction(clip);
-  });
- }
- playerReady=true;
- document.querySelector("#loading").style.display="none";
-},undefined,error=>{
- console.error(error);
- document.querySelector("#loading p").textContent=
- "Não foi possível carregar o modelo 3D. Confira se cartoon-boy-character.glb está na pasta principal.";
- document.querySelector("#loading").style.display="flex";
-});
+scene.add(player);
 
+const loader = new GLTFLoader();
+
+loader.load(
+  "./cartoon-boy-character.glb",
+
+  function(gltf) {
+    const model = gltf.scene;
+
+    model.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+
+    const alturaDesejada = 2.5;
+    const escala = alturaDesejada / Math.max(size.y, 0.001);
+
+    model.scale.setScalar(escala);
+    model.updateMatrixWorld(true);
+
+    const novaCaixa = new THREE.Box3().setFromObject(model);
+    const centro = new THREE.Vector3();
+
+    novaCaixa.getCenter(centro);
+
+    model.position.x -= centro.x;
+    model.position.z -= centro.z;
+    model.position.y -= novaCaixa.min.y;
+
+    model.traverse(function(objeto) {
+      if (objeto.isMesh) {
+        objeto.castShadow = true;
+        objeto.receiveShadow = true;
+      }
+    });
+
+    scene.remove(player);
+
+    player = new THREE.Group();
+    player.add(model);
+    player.position.set(0, 0, 0);
+
+    scene.add(player);
+
+    if (gltf.animations.length > 0) {
+      mixer = new THREE.AnimationMixer(model);
+    }
+
+    playerReady = true;
+
+    document.querySelector("#loading").style.display = "none";
+
+    console.log("Gabriel 3D carregado!");
+  },
+
+  undefined,
+
+  function(error) {
+    console.error("Erro ao carregar Gabriel:", error);
+
+    document.querySelector("#loading p").textContent =
+      "Erro ao carregar o personagem 3D. Confira o arquivo GLB.";
+
+    document.querySelector("#loading").style.display = "flex";
+  }
+);
 // Moedas
 const coins=[];
 const gold=new THREE.MeshStandardMaterial({color:0xffd329,metalness:.7,roughness:.22,emissive:0x664000});
