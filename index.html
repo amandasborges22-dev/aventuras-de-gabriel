@@ -217,8 +217,30 @@ function start(){
  score=0;coins=0;lane=1;jumpY=0;jumpV=0;
  speed=.27;spawn=0;phase=1;elapsed=0;
  player.position.set(0,0,3);
- // CARREGAR GABRIEL EM 3D
+ // MODELO 3D DO GABRIEL
 let gabriel3D = null;
+
+const gltfScript = document.createElement('script');
+gltfScript.type = 'module';
+gltfScript.textContent = `
+import { GLTFLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+const loader = new GLTFLoader();
+loader.load('./cartoon-boy-character.glb', (gltf) => {
+  window.gabrielModelo = gltf.scene;
+  window.gabrielModelo.scale.set(1.2, 1.2, 1.2);
+  window.gabrielModelo.position.set(0, 0, 3);
+  window.dispatchEvent(new Event('gabriel-carregado'));
+});
+`;
+document.body.appendChild(gltfScript);
+
+window.addEventListener('gabriel-carregado', () => {
+  gabriel3D = window.gabrielModelo;
+  scene.add(gabriel3D);
+  player.visible = false;
+});
+
 
 const loader = new THREE.ObjectLoader();
 
