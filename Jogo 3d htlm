@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>As Aventuras de Gabriel 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+#game{position:fixed;inset:0}
+#hud{position:fixed;top:12px;left:12px;color:white;font-weight:bold;text-shadow:2px 2px 4px #000;z-index:3}
+#joystick{position:fixed;bottom:25px;left:25px;width:125px;height:125px;border-radius:50%;background:#ffffff55;border:3px solid #ffffffaa;z-index:4;touch-action:none}
+#stick{position:absolute;width:52px;height:52px;border-radius:50%;background:#fff;left:34px;top:34px;box-shadow:0 3px 10px #3338}
+#actions{position:fixed;right:20px;bottom:25px;display:flex;flex-direction:column;gap:12px;z-index:4}
+#actions button{width:76px;height:60px;border:2px solid white;border-radius:18px;background:#e32936;color:white;font-weight:bold;font-size:15px;touch-action:none}
+#actions button:active{background:#ffbd00}
+#loading{position:fixed;inset:0;background:#173c65;color:white;display:flex;align-items:center;justify-content:center;text-align:center;z-index:10;padding:25px}
+#help{position:fixed;bottom:8px;left:160px;color:white;font-size:11px;text-shadow:1px 1px 3px #000}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">⚽ AVENTURAS DE GABRIEL<br><span id="status">Carregando cidade...</span></div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="actions">
+<button id="run">CORRER</button>
+<button id="jump">PULAR</button>
+<button id="down">ABAIXAR</button>
+</div>
+<div id="help">Use o joystick para andar e virar</div>
+<div id="loading">Preparando a cidade 3D...<br> Aguarde um instante!</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x83ceff);
+scene.fog=new THREE.Fog(0x83ceff,35,115);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.getElementById("game").appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x66805b,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(-25,40,20);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+function block(w,h,d,color,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
+function tree(x,z){
+ block(.45,2,.45,0x79502e,x,1,z);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,10),mat(0x259447));
+ crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown);
+}
+function building(x,z,color){
+ const h=8+Math.random()*10;
+ block(7,h,7,color,x,h/2,z);
+ for(let y=2;y<h-1;y+=2.4){
+  for(let dx of [-2,0,2]){
+   block(.8,1,.08,0x9de1f5,x+dx,y,z+3.55);
+  }
+ }
+ block(7,.5,7,0x4a5362,x,h+.25,z);
+}
+
+// Terreno e ruas
+block(220,.3,220,0x5caf58,0,-.3,-55);
+block(18,.12,210,0x363b45,0,-.05,-55);
+for(let z=8;z>-160;z-=12){
+ block(.18,.03,5,0xffffff,0,.03,z);
+}
+block(3,.15,210,0xb8b8b8,-10.5,-.04,-55);
+block(3,.15,210,0xb8b8b8,10.5,-.04,-55);
+
+// Cidade
+const colors=[0xffc65c,0xf18b75,0x8ac9e8,0xf2d5a2,0xb6a0df];
+for(let z=12;z>-155;z-=17){
+ building(-19,z,colors[Math.floor(Math.random()*colors.length)]);
+ building(19,z-6,colors[Math.floor(Math.random()*colors.length)]);
+ tree(-12,z-7);tree(12,z-1);
+}
+
+// Praça e árvores
+for(let i=0;i<20;i++){
+ const x=(Math.random()-.5)*70;
+ const z=-Math.random()*130;
+ if(Math.abs(x)>13)tree(x,z);
+}
+
+// Nuvens
+for(let i=0;i<18;i++){
+ const cloud=new THREE.Group();
+ for(let j=0;j<4;j++){
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),new THREE.MeshBasicMaterial({color:0xffffff}));
+  puff.position.set(j*.8,Math.random()*.4,0);cloud.add(puff);
+ }
+ cloud.position.set((Math.random()-.5)*70,17+Math.random()*9,-Math.random()*140);
+ scene.add(cloud);
+}
+
+// Carros como obstáculos
+const obstacles=[];
+for(let i=0;i<12;i++){
+ const z=-18-i*13;
+ const car=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,1,4),mat(i%2?0xe52b32:0x2479d0));
+ body.position.y=.8;car.add(body);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,2),mat(0xbce8f5));
+ top.position.y=1.65;car.add(top);
+ car.position.set(i%2?5:-5,0,z);
+ scene.add(car);obstacles.push(car);
+}
+
+// Gabriel: grupo para receber o modelo
+const player=new THREE.Group();
+scene.add(player);
+player.position.set(0,0,4);
+let model=null,mixer=null,runAction=null,idleAction=null;
+let jumpY=0,jumpSpeed=0;
+let crouch=false;
+let moveX=0,moveZ=0;
+let running=false;
+let score=0;
+
+// Personagem provisório caso o arquivo não carregue
+function makeFallback(){
+ const g=new THREE.Group();
+ const skin=mat(0xf0bd91),red=mat(0xc90025),black=mat(0x171717);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.38,20,16),skin);
+ head.position.y=2.1;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.39,16,12),mat(0x80502e));
+ hair.scale.y=.48;hair.position.set(0,2.34,0);g.add(hair);
+ const shirt=new THREE.Mesh(new THREE.BoxGeometry(.8,.85,.42),red);
+ shirt.position.y=1.35;g.add(shirt);
+ const shorts=new THREE.Mesh(new THREE.BoxGeometry(.68,.35,.4),black);
+ shorts.position.y=.75;g.add(shorts);
+ for(const s of [-1,1]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.23,.65,.25),skin);
+  leg.position.set(s*.2,.28,0);g.add(leg);
+  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.3,.15,.4),mat(0xffd500));
+  shoe.position.set(s*.2,-.1,.1);g.add(shoe);
+ }
+ return g;
+}
+const fallback=makeFallback();
+player.add(fallback);
+
+// Carregar modelo GLB
+const loader=new GLTFLoader();
+loader.load("./cartoon-boy-character.glb",(gltf)=>{
+ model=gltf.scene;
+ model.scale.setScalar(1);
+ model.position.set(0,0,0);
+ player.remove(fallback);
+ player.add(model);
+ if(gltf.animations.length){
+  mixer=new THREE.AnimationMixer(model);
+  const clip=gltf.animations.find(a=>/run|walk/i.test(a.name))||gltf.animations[0];
+  runAction=mixer.clipAction(clip);
+  runAction.play();
+ }
+ document.getElementById("status").textContent="Gabriel está na cidade!";
+ document.getElementById("loading").style.display="none";
+},undefined,(err)=>{
+ console.error(err);
+ document.getElementById("status").textContent="Modelo não carregou: usando personagem provisório";
+ document.getElementById("loading").style.display="none";
+});
+
+// Joystick
+const joy=document.getElementById("joystick");
+const stick=document.getElementById("stick");
+let joyActive=false;
+let joyX=0,joyY=0;
+function joystickMove(e){
+ const r=joy.getBoundingClientRect();
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const len=Math.hypot(dx,dy),max=43;
+ if(len>max){dx=dx/len*max;dy=dy/len*max}
+ joyX=dx/max;joyY=dy/max;
+ stick.style.left=(34+dx)+"px";
+ stick.style.top=(34+dy)+"px";
+}
+joy.addEventListener("pointerdown",e=>{
+ joyActive=true;joy.setPointerCapture(e.pointerId);joystickMove(e);
+});
+joy.addEventListener("pointermove",e=>{if(joyActive)joystickMove(e)});
+function resetJoy(){
+ joyActive=false;joyX=0;joyY=0;
+ stick.style.left="34px";stick.style.top="34px";
+}
+joy.addEventListener("pointerup",resetJoy);
+joy.addEventListener("pointercancel",resetJoy);
+
+// Botões e teclado
+document.getElementById("run").addEventListener("pointerdown",()=>running=true);
+document.getElementById("run").addEventListener("pointerup",()=>running=false);
+document.getElementById("run").addEventListener("pointercancel",()=>running=false);
+document.getElementById("jump").addEventListener("pointerdown",()=>{
+ if(jumpY===0)jumpSpeed=.19;
+});
+document.getElementById("down").addEventListener("pointerdown",()=>crouch=true);
+document.getElementById("down").addEventListener("pointerup",()=>crouch=false);
+document.getElementById("down").addEventListener("pointercancel",()=>crouch=false);
+
+const keys={};
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+
+let last=0;
+function animate(time){
+ requestAnimationFrame(animate);
+ const dt=Math.min((time-last)/1000||0,.04);last=time;
+ const forward=(Math.abs(joyY)>.12?-joyY:0)+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+ const sideways=(Math.abs(joyX)>.12?joyX:0)+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+ const speed=running?12:6;
+ player.position.x+=sideways*speed*dt;
+ player.position.z+=forward*speed*dt;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-140,12);
+
+ // Pulo
+ if(jumpSpeed!==0||jumpY>0){
+  jumpY+=jumpSpeed;
+  jumpSpeed-=.012;
+  if(jumpY<=0){jumpY=0;jumpSpeed=0}
+ }
+ player.position.y=jumpY;
+ player.scale.y=crouch?.72:1;
+
+ // Orientação na direção do movimento
+ if(Math.abs(sideways)>.1)player.rotation.y=-sideways*.22;
+
+ // Animação disponível no modelo
+ if(mixer)mixer.update(dt);
+ if(!model){
+  fallback.rotation.z=Math.sin(time*.009)*.025;
+  fallback.position.y=Math.abs(Math.sin(time*.012))*.06;
+ }
+
+ // Câmera atrás do Gabriel
+ const target=new THREE.Vector3(player.position.x*.65,player.position.y+3.5,player.position.z+8);
+ camera.position.lerp(target,Math.min(1,dt*4));
+ camera.lookAt(player.position.x,player.position.y+1.2,player.position.z-5);
+
+ // Obstáculos: detectar colisão
+ for(const car of obstacles){
+  const dx=Math.abs(player.position.x-car.position.x);
+  const dz=Math.abs(player.position.z-car.position.z);
+  if(dx<1.7&&dz<2&&jumpY<1.3){
+   document.getElementById("status").textContent="Cuidado! Desvie dos carros!";
+  }
+ }
+ score+=dt*(running?2:1);
+ document.getElementById("status").textContent="Distância: "+Math.floor(score)+" m";
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
