@@ -207,6 +207,85 @@ for (let z = -100; z < 30; z += 18) {
   criarArvore(-13, z);
   criarArvore(13, z);
 }
+ // CAMPO DE FUTEBOL
+const campo = new THREE.Mesh(
+  new THREE.PlaneGeometry(48, 32),
+  new THREE.MeshStandardMaterial({color: 0x278b42})
+);
+campo.rotation.x = -Math.PI / 2;
+campo.position.set(-45, 0.04, -35);
+scene.add(campo);
+
+// Linhas do campo
+function linhaCampo(x, z, largura, altura) {
+  const linha = new THREE.Mesh(
+    new THREE.BoxGeometry(largura, 0.04, altura),
+    new THREE.MeshStandardMaterial({color: 0xffffff})
+  );
+  linha.position.set(x, 0.09, z);
+  scene.add(linha);
+}
+
+linhaCampo(-45, -35, 48, 0.18);
+linhaCampo(-45, -19, 0.18, 32);
+linhaCampo(-45, -51, 0.18, 32);
+linhaCampo(-45, -35, 0.18, 32);
+
+// Círculo central
+const circulo = new THREE.Mesh(
+  new THREE.RingGeometry(4.8, 5, 48),
+  new THREE.MeshStandardMaterial({color: 0xffffff, side: THREE.DoubleSide})
+);
+circulo.rotation.x = -Math.PI / 2;
+circulo.position.set(-45, 0.1, -35);
+scene.add(circulo);
+
+// Traves
+function criarTrave(x, z) {
+  const material = new THREE.MeshStandardMaterial({color: 0xffffff});
+  const trave = new THREE.Group();
+
+  for (const px of [-3, 3]) {
+    const poste = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.13, 3, 12),
+      material
+    );
+    poste.position.set(px, 1.5, 0);
+    trave.add(poste);
+  }
+
+  const travessao = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.13, 6, 12),
+    material
+  );
+  travessao.rotation.z = Math.PI / 2;
+  travessao.position.y = 3;
+  trave.add(travessao);
+
+  trave.position.set(x, 0, z);
+  scene.add(trave);
+}
+
+criarTrave(-45, -19);
+criarTrave(-45, -51);
+ // ESTRADA DE LIGACAO COM O PARQUE
+const estradaParque = new THREE.Mesh(
+  new THREE.PlaneGeometry(100, 10),
+  new THREE.MeshStandardMaterial({color: 0x41464b})
+);
+estradaParque.rotation.x = -Math.PI / 2;
+estradaParque.position.set(0, 0.05, -105);
+scene.add(estradaParque);
+
+// Faixas da estrada
+for (let x = -45; x <= 45; x += 12) {
+  const faixa = new THREE.Mesh(
+    new THREE.BoxGeometry(5, 0.04, 0.2),
+    new THREE.MeshStandardMaterial({color: 0xffdf63})
+  );
+  faixa.position.set(x, 0.1, -105);
+  scene.add(faixa);
+}
  // PRACA CENTRAL COM LAGO
 const praca = new THREE.Mesh(
   new THREE.PlaneGeometry(42, 35),
